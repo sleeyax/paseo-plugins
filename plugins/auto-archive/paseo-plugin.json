@@ -4,6 +4,7 @@
   "description": "Archive workspaces that have sat idle for a set number of days.",
   "icon": "assets/icon.png",
   "media": [
+    "assets/thumbnail.png",
     "docs/screenshots/settings.png",
     "docs/screenshots/sidebar.png",
     "docs/screenshots/preview.png",
