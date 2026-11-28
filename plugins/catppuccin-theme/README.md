@@ -1,4 +1,4 @@
-# Catppuccin theme
+# Catppuccin Theme
 
 Adds the four [Catppuccin](https://catppuccin.com/palette/) flavours to Paseo as app themes: Latte, Frappé, Macchiato and Mocha.
 
