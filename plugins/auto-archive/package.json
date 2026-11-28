@@ -2,7 +2,7 @@
   "name": "@paseo-plugins/auto-archive",
   "description": "Archive workspaces that have sat idle for a set number of days.",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",

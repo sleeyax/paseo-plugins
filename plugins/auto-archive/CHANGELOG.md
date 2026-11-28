@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/sleeyax/paseo-plugins/compare/auto-archive-v0.1.0...auto-archive-v0.1.1) (2026-11-28)
+
+
+### Documentation
+
+* **auto-archive:** prepare the registry listing ([#193](https://github.com/sleeyax/paseo-plugins/issues/193)) ([0ff6810](https://github.com/sleeyax/paseo-plugins/commit/0ff6810b9540b3023cb6536793af76b1f5ddaaed))
+
 ## 0.1.0 (2026-11-28)
 
 
