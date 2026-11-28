@@ -27,6 +27,10 @@
       "release-type": "node",
       "component": "quick-commands"
     },
+    "plugins/auto-archive": {
+      "release-type": "node",
+      "component": "auto-archive"
+    },
     "apps/claude-tty-acp": {
       "release-type": "node",
       "component": "claude-tty-acp",

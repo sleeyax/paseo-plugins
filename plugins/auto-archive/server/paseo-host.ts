@@ -1,0 +1,46 @@
+import type { PaseoApi, PaseoWorkspaceHandle } from "@getpaseo/client";
+import type { AgentSnapshot, WorkspaceSnapshot } from "./evaluate.ts";
+
+export type MetadataPatch = Parameters<PaseoWorkspaceHandle["setMetadata"]>[0];
+
+/** The slice of Paseo the sweeper uses, so tests can stand in for the daemon. */
+export interface Host {
+  listWorkspaces(): Promise<WorkspaceSnapshot[]>;
+  listAgents(): Promise<AgentSnapshot[]>;
+  setMetadata(workspaceId: string, patch: MetadataPatch): Promise<void>;
+  /** Rejects when the daemon reports the archive failed. */
+  archive(workspaceId: string): Promise<void>;
+}
+
+const PAGE_LIMIT = 200;
+
+/** Every workspace and agent, background ones included: the sweeper decides what to leave out. */
+export function paseoHost(paseo: PaseoApi): Host {
+  return {
+    async listWorkspaces() {
+      const entries: WorkspaceSnapshot[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await paseo.workspaces.list({ filter: { includeBackground: true }, page: { limit: PAGE_LIMIT, cursor } });
+        entries.push(...page.entries);
+        cursor = page.pageInfo.hasMore ? (page.pageInfo.nextCursor ?? undefined) : undefined;
+      } while (cursor);
+      return entries;
+    },
+    async listAgents() {
+      const entries: AgentSnapshot[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await paseo.agents.list({ filter: { includeBackground: true }, page: { limit: PAGE_LIMIT, cursor } });
+        entries.push(...page.entries.map((entry) => entry.agent));
+        cursor = page.pageInfo.hasMore ? (page.pageInfo.nextCursor ?? undefined) : undefined;
+      } while (cursor);
+      return entries;
+    },
+    setMetadata: (workspaceId, patch) => paseo.workspaces.ref(workspaceId).setMetadata(patch),
+    async archive(workspaceId) {
+      const result = await paseo.workspaces.archive(workspaceId);
+      if (result.error || !result.archivedAt) throw new Error(result.error ?? "the daemon did not archive it");
+    },
+  };
+}

@@ -1,0 +1,6 @@
+{
+  "id": "auto-archive",
+  "name": "Auto Archive",
+  "description": "Archive workspaces that have sat idle for a set number of days.",
+  "requirements": { "paseo": ">=0.16.0" }
+}

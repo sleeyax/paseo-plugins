@@ -5,5 +5,6 @@
   "plugins/guided-review": "0.4.0",
   "plugins/task-runner": "1.0.0",
   "plugins/quick-commands": "0.1.0",
+  "plugins/auto-archive": "0.0.0",
   "apps/claude-tty-acp": "0.7.0"
 }
