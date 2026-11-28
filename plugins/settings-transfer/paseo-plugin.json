@@ -1,0 +1,6 @@
+{
+  "id": "settings-transfer",
+  "name": "Settings Transfer",
+  "description": "Export plugin settings from one host and import them on another, with backups to undo an import.",
+  "requirements": { "paseo": ">=0.16.0" }
+}

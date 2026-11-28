@@ -13,6 +13,7 @@ My plugins for [Paseo](https://github.com/getpaseo/paseo).
 | [Task Runner](plugins/task-runner)                     | Run a project's own scripts from a sidebar panel.                                                       |
 | [Quick Commands](plugins/quick-commands)               | Save shell commands once and run them on the host from a button.                                       |
 | [Auto Archive](plugins/auto-archive)                   | Archive workspaces that have sat idle for a set number of days.                                        |
+| [Settings Transfer](plugins/settings-transfer)         | Copy plugin settings from one host to another, with backups to undo an import.                         |
 
 | ACP                                   | Description                                                                            |
 | ------------------------------------- | -------------------------------------------------------------------------------------- |
