@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/sleeyax/paseo-plugins/compare/catppuccin-theme-v0.2.0...catppuccin-theme-v0.2.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* **catppuccin-theme:** title-case the plugin name ([#197](https://github.com/sleeyax/paseo-plugins/issues/197)) ([cfeb019](https://github.com/sleeyax/paseo-plugins/commit/cfeb01972e7391cdbcf0397480503e77fc074378))
+
 ## [0.2.0](https://github.com/sleeyax/paseo-plugins/compare/catppuccin-theme-v0.1.0...catppuccin-theme-v0.2.0) (2026-11-26)
 
 

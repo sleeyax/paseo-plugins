@@ -2,7 +2,7 @@
   "name": "@paseo-plugins/settings-transfer",
   "description": "Export plugin settings from one host and import them on another, with backups to undo an import.",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
