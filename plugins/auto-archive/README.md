@@ -5,15 +5,15 @@ It fills a gap until Paseo can archive inactive workspaces itself ([getpaseo/pas
 
 ## Screenshots
 
+![Auto-sweep and Preview sweep at the top of the settings](./docs/screenshots/settings.png)
+
+![Sidebar rows counting down to their archive](./docs/screenshots/sidebar.png)
+
 ![Preview sweep listing the idle workspaces it would archive](./docs/screenshots/preview.png)
 
 ![The workspaces a sweep keeps, each with the reason it stays](./docs/screenshots/not-archived.png)
 
-![Sidebar rows counting down to their archive](./docs/screenshots/sidebar.png)
-
 ![Recently archived workspaces in the settings](./docs/screenshots/history.png)
-
-![Auto-sweep and Preview sweep at the top of the settings](./docs/screenshots/settings.png)
 
 ## Installation
 

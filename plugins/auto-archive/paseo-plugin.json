@@ -4,11 +4,11 @@
   "description": "Archive workspaces that have sat idle for a set number of days.",
   "icon": "assets/icon.png",
   "media": [
+    "docs/screenshots/settings.png",
+    "docs/screenshots/sidebar.png",
     "docs/screenshots/preview.png",
     "docs/screenshots/not-archived.png",
-    "docs/screenshots/sidebar.png",
-    "docs/screenshots/history.png",
-    "docs/screenshots/settings.png"
+    "docs/screenshots/history.png"
   ],
   "requirements": { "paseo": ">=0.16.0" }
 }
