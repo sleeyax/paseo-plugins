@@ -33,7 +33,7 @@ Nothing is archived until you turn on **Auto-sweep** or confirm a **Preview swee
 
 ## Usage
 
-Open **Settings → Plugins** and select the cog next to **Auto Archive**.
+Open **Settings → Plugins → Auto Archive**.
 
 ### Preview and archive now
 
