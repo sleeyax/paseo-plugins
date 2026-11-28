@@ -32,7 +32,7 @@ export default function contribute(client: PluginClientContext) {
   ];
   // Apps older than this API have no row badges.
   if (typeof client.addWorkspaceRowBadgeItem === "function") {
-    removers.push(client.addWorkspaceRowBadgeItem({ id: "archives-in", title: "Auto-archive countdown", icon: PLUGIN_ICON, Component: createBadge(store) }));
+    removers.push(client.addWorkspaceRowBadgeItem({ id: "archives-in", title: "Auto-archive", icon: PLUGIN_ICON, Component: createBadge(store) }));
   }
 
   return () => {
