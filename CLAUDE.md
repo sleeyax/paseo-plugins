@@ -13,6 +13,11 @@ Read it before inferring a rule from a failed build.
 A package's CLAUDE.md holds only what an agent cannot find out from the code, `git log` or that reference: the traps that break something when you don't know them.
 Decisions with a real trade-off go in an ADR instead (see **Domain docs** below).
 
+## Plugin names
+
+Plugin and app names are title case, such as Task Runner or Claude TTY ACP, even where Paseo's docs use sentence case.
+That holds for the manifest's `name`, the README heading and the root README's overview table.
+
 ## Plugin READMEs
 
 A README is for someone installing and using the plugin.
@@ -23,7 +28,7 @@ Write short, plain sentences, one per line.
 Every plugin's README follows this template; sections marked optional are dropped when there is nothing to put in them:
 
 ````md
-# plugin name
+# Plugin Name
 
 <one or two sentences on what it does for the user>
 
