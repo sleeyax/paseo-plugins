@@ -74,7 +74,7 @@ export function createSettingsScreen(store: StateStore) {
               onValueChange={(autoSweep) => update({ autoSweep })}
             />
             <NumberField label="Days idle before archiving" value={values.idleDays} min={1} onSave={(idleDays) => update({ idleDays })} />
-            <NumberField label="Minutes between sweeps" value={values.intervalMinutes} min={5} onSave={(intervalMinutes) => update({ intervalMinutes })} />
+            <NumberField label="Check for idle workspaces every (minutes)" value={values.intervalMinutes} min={5} onSave={(intervalMinutes) => update({ intervalMinutes })} />
           </SettingsCard>
         </SettingsSection>
 

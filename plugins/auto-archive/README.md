@@ -75,7 +75,7 @@ Each archived workspace also carries `auto-archive.archivedAt` and `auto-archive
 | --- | --- | --- |
 | Auto-sweep | Off | Archive due workspaces on a timer. |
 | Days idle before archiving | 14 | How long a workspace must be idle. |
-| Minutes between sweeps | 60 | How often auto-sweep runs. |
+| Check for idle workspaces every (minutes) | 60 | How often auto-sweep runs. |
 | Workspaces swept | Worktrees Paseo created | Also: other worktrees, main checkouts, folders without git. |
 | Status | Done | Also: needs attention, needs input, failed. |
 | Background workspaces | Off | Include workspaces created for helper agents. |
