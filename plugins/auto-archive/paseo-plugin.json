@@ -2,5 +2,12 @@
   "id": "auto-archive",
   "name": "Auto Archive",
   "description": "Archive workspaces that have sat idle for a set number of days.",
+  "media": [
+    "docs/screenshots/preview.png",
+    "docs/screenshots/not-archived.png",
+    "docs/screenshots/sidebar.png",
+    "docs/screenshots/history.png",
+    "docs/screenshots/settings.png"
+  ],
   "requirements": { "paseo": ">=0.16.0" }
 }
