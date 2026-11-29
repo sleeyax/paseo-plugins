@@ -25,6 +25,8 @@ export const hostStateSchema = z.object({
   /** Goes up each time an evaluation or archive finishes, successful or not, so a client can tell its own request is done. */
   sequence: z.number(),
   autoSweep: z.boolean(),
+  /** When the timer sweeps next; null while auto-sweep is off or the plugin has no Paseo API yet. */
+  nextSweepAt: z.string().nullable(),
   evaluation: evaluationSchema.nullable(),
   lastRun: runResultSchema.nullable(),
   history: historySchema,

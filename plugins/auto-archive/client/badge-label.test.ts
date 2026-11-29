@@ -10,6 +10,7 @@ const state = (autoSweep: boolean): HostState => ({
   activity: "idle",
   sequence: 0,
   autoSweep,
+  nextSweepAt: null,
   evaluation: null,
   lastRun: null,
   history: [],
