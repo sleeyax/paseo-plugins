@@ -45,7 +45,7 @@ export function createSettingsScreen(store: StateStore) {
     const state = useHostState(store);
     const [previewing, setPreviewing] = useState(false);
     const nextSweepAt = settings.status === "ready" && settings.values.autoSweep ? (state?.schedule?.nextSweepAt ?? null) : null;
-    useCountdownTick(nextSweepAt !== null);
+    useCountdownTick(nextSweepAt ? "minute" : null);
     const closePreview = useCallback(() => setPreviewing(false), []);
     const muted = { color: theme.colors.foregroundMuted, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) } as const;
 
