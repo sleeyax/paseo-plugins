@@ -21,10 +21,12 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+const subscribeNever = () => () => {};
+
 /**
- * Re-renders on one timer shared by every countdown on screen.
+ * Re-renders on one timer shared by every countdown on screen, which runs only while one of them is enabled.
  * Read the time with `Date.now()` while rendering: a tick's own time goes stale whenever something else re-renders between ticks.
  */
-export function useCountdownTick(): void {
-  useSyncExternalStore(subscribe, () => tick, () => tick);
+export function useCountdownTick(enabled: boolean): void {
+  useSyncExternalStore(enabled ? subscribe : subscribeNever, () => tick, () => tick);
 }

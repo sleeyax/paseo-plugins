@@ -44,7 +44,8 @@ export function createSettingsScreen(store: StateStore) {
     const settings = useSettings(settingsDocument);
     const state = useHostState(store);
     const [previewing, setPreviewing] = useState(false);
-    useCountdownTick();
+    const nextSweepAt = settings.status === "ready" && settings.values.autoSweep ? (state?.schedule?.nextSweepAt ?? null) : null;
+    useCountdownTick(nextSweepAt !== null);
     const closePreview = useCallback(() => setPreviewing(false), []);
     const muted = { color: theme.colors.foregroundMuted, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) } as const;
 
@@ -72,7 +73,7 @@ export function createSettingsScreen(store: StateStore) {
           <SettingsCard>
             <SettingsSwitch
               label="Auto-sweep"
-              hint={autoSweepHint(values.intervalMinutes, values.autoSweep ? (state?.schedule?.nextSweepAt ?? null) : null, Date.now())}
+              hint={autoSweepHint(values.intervalMinutes, nextSweepAt, Date.now())}
               value={values.autoSweep}
               onValueChange={(autoSweep) => update({ autoSweep })}
             />

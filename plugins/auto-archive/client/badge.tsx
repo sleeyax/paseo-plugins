@@ -8,8 +8,8 @@ import { type StateStore, useHostState } from "./state-store.ts";
 export function createBadge(store: StateStore) {
   return function AutoArchiveBadge({ workspaceId }: PluginWorkspaceRowBadgeItemProps) {
     const state = useHostState(store);
-    useCountdownTick();
     const label = badgeLabel(state, store.verdictFor(workspaceId), Date.now());
+    useCountdownTick(label !== null);
     return label ? <WorkspaceRowBadge icon="Archive" label={label} tone="warning" /> : null;
   };
 }
