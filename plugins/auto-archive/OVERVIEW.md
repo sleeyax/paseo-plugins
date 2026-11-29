@@ -22,7 +22,7 @@ Nothing is archived until you turn on Auto-sweep or confirm a Preview sweep in t
 
 - Preview sweep lists the workspaces the saved settings would archive, and the others with the reason each one stays. Untick any to keep before archiving.
 - Auto-sweep archives due workspaces on a timer, every 60 minutes by default.
-- Sidebar rows show "archives in 2d" a few days before a workspace is archived.
+- Sidebar rows count down to the sweep that archives a workspace, such as "archives in 2d" or "archives in 12m", from a few days before.
 - Pinned workspaces and those with the opt-out label, `keep` by default, are skipped. Command Center items add or remove that label.
 - Settings choose the idle days, which workspace kinds and statuses are swept, more labels to skip, and which projects are swept.
 - The settings list the most recently archived workspaces.

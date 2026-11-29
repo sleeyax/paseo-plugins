@@ -14,6 +14,7 @@ import {
   type WorkspaceStatus,
 } from "../shared/settings.ts";
 import { autoSweepHint } from "./auto-sweep-hint.ts";
+import { useCountdownTick } from "./countdown-tick.ts";
 import { ListField, NumberField, TextField } from "./fields.tsx";
 import { PreviewModal } from "./preview-modal.tsx";
 import { type StateStore, useHostState } from "./state-store.ts";
@@ -33,9 +34,6 @@ const STATUS_ROWS: ReadonlyArray<{ status: WorkspaceStatus; label: string }> = [
   { status: "failed", label: "Failed" },
 ];
 
-/** Short enough that the minute countdown never lags a whole minute behind. */
-const COUNTDOWN_TICK_MS = 15_000;
-
 const PROJECT_MODES: ReadonlyArray<{ value: ProjectFilterMode; label: string }> = [
   { value: "exclude", label: "All except ticked" },
   { value: "only", label: "Only ticked" },
@@ -46,7 +44,7 @@ export function createSettingsScreen(store: StateStore) {
     const settings = useSettings(settingsDocument);
     const state = useHostState(store);
     const [previewing, setPreviewing] = useState(false);
-    useRerenderEvery(COUNTDOWN_TICK_MS);
+    useCountdownTick();
     const closePreview = useCallback(() => setPreviewing(false), []);
     const muted = { color: theme.colors.foregroundMuted, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) } as const;
 
@@ -74,7 +72,7 @@ export function createSettingsScreen(store: StateStore) {
           <SettingsCard>
             <SettingsSwitch
               label="Auto-sweep"
-              hint={autoSweepHint(values.intervalMinutes, values.autoSweep ? (state?.nextSweepAt ?? null) : null, Date.now())}
+              hint={autoSweepHint(values.intervalMinutes, values.autoSweep ? (state?.schedule?.nextSweepAt ?? null) : null, Date.now())}
               value={values.autoSweep}
               onValueChange={(autoSweep) => update({ autoSweep })}
             />
@@ -167,7 +165,7 @@ export function createSettingsScreen(store: StateStore) {
           <SettingsCard>
             <NumberField
               label="Warn this many days ahead"
-              hint="Sidebar rows show 'archives in 2d' while auto-sweep is on. 0 turns the badge off."
+              hint="Sidebar rows count down to the sweep that archives them, like 'archives in 2d', while auto-sweep is on. 0 turns the badge off."
               value={values.warningDays}
               min={0}
               onSave={(warningDays) => update({ warningDays })}
@@ -204,14 +202,6 @@ export function createSettingsScreen(store: StateStore) {
       </View>
     );
   };
-}
-
-function useRerenderEvery(tickMs: number): void {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setTick((tick) => tick + 1), tickMs);
-    return () => clearInterval(timer);
-  }, [tickMs]);
 }
 
 function sweepHint(state: HostState | null): string {

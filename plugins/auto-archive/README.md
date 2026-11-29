@@ -52,7 +52,7 @@ Turn on **Auto-sweep**.
 The first sweep runs one interval later, 60 minutes by default, and then every interval after that.
 Turning it on does not sweep right away; use **Preview** for that.
 
-While auto-sweep is on, sidebar rows show **archives in 2d** a few days before a workspace is archived.
+While auto-sweep is on, sidebar rows count down to the sweep that archives a workspace, such as **archives in 2d** or **archives in 12m**, from a few days before.
 Hide the badge from the sidebar's **Show** menu, or set **Warn this many days ahead** to 0.
 
 ### What counts as idle

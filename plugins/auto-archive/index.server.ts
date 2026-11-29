@@ -35,8 +35,7 @@ export default function contribute(server: PluginServerContext) {
 
   const state = (): contracts.HostState => ({
     connected: host !== null,
-    autoSweep: settings?.autoSweep ?? false,
-    nextSweepAt: schedule ? new Date(schedule.nextAt).toISOString() : null,
+    schedule: schedule && { nextSweepAt: new Date(schedule.nextAt).toISOString(), intervalMinutes: schedule.intervalMinutes },
     ...sweeper.snapshot(),
   });
 

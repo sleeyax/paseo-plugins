@@ -15,6 +15,9 @@ export const runResultSchema = z.object({
 });
 export type RunResult = z.infer<typeof runResultSchema>;
 
+export const scheduleSchema = z.object({ nextSweepAt: z.string(), intervalMinutes: z.number() });
+export type Schedule = z.infer<typeof scheduleSchema>;
+
 export const activitySchema = z.enum(["idle", "evaluating", "archiving"]);
 export type Activity = z.infer<typeof activitySchema>;
 
@@ -24,9 +27,8 @@ export const hostStateSchema = z.object({
   activity: activitySchema,
   /** Goes up each time an evaluation or archive finishes, successful or not, so a client can tell its own request is done. */
   sequence: z.number(),
-  autoSweep: z.boolean(),
-  /** When the timer sweeps next; null while auto-sweep is off or the plugin has no Paseo API yet. */
-  nextSweepAt: z.string().nullable(),
+  /** The auto-sweep timer; null while auto-sweep is off or the plugin has no Paseo API yet. */
+  schedule: scheduleSchema.nullable(),
   evaluation: evaluationSchema.nullable(),
   lastRun: runResultSchema.nullable(),
   history: historySchema,
