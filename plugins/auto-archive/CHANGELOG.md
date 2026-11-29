@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/sleeyax/paseo-plugins/compare/auto-archive-v0.1.1...auto-archive-v0.2.0) (2026-11-29)
+
+
+### Features
+
+* **auto-archive:** count down to the next sweep in settings and on badges ([#202](https://github.com/sleeyax/paseo-plugins/issues/202)) ([9261969](https://github.com/sleeyax/paseo-plugins/commit/926196997136f4be2bc92b23ec2d92629f89104b))
+
 ## [0.1.1](https://github.com/sleeyax/paseo-plugins/compare/auto-archive-v0.1.0...auto-archive-v0.1.1) (2026-11-28)
 
 
