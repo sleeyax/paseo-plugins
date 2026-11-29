@@ -3,8 +3,7 @@ import type { Verdict } from "../shared/verdicts.ts";
 import type { CountdownResolution } from "./countdown-tick.ts";
 
 const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
+const DAY_MS = 24 * 60 * MINUTE_MS;
 
 export interface Badge {
   label: string;
@@ -30,17 +29,17 @@ function archiveTime(schedule: Schedule, verdict: Exclude<Verdict, { kind: "skip
   return next + sweepsAfterNext * intervalMs;
 }
 
+/** Hours and minutes under a day; whole days beyond, where a few hours either way rarely matter. */
 function formatLead(ms: number): string {
   const minutes = Math.max(1, Math.round(ms / MINUTE_MS));
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.round(ms / HOUR_MS);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.round(ms / DAY_MS)}d`;
+  if (minutes >= 24 * 60) return `${Math.round(ms / DAY_MS)}d`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest}m`;
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
 }
 
-/** The unit of the label this one turns into next, so "1h" turns into "59m" on time rather than half an hour late. */
+/** The unit of the label this one turns into next, so "1d" turns into "23h 59m" on time rather than an hour late. */
 function tickFor(ms: number): CountdownResolution {
-  if (ms < 1.5 * HOUR_MS) return "minute";
-  if (ms < 1.5 * DAY_MS) return "hour";
-  return "day";
+  return ms < 1.5 * DAY_MS ? "minute" : "day";
 }

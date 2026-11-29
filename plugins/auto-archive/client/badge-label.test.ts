@@ -38,11 +38,17 @@ describe("badgeFor", () => {
   it("counts an upcoming workspace down to the first sweep after it turns due", () => {
     assert.equal(badgeFor(state(10 * MINUTE), upcoming(5 * MINUTE), NOW)?.label, "archives in 10m");
     assert.equal(badgeFor(state(10 * MINUTE), upcoming(10 * MINUTE), NOW)?.label, "archives in 10m");
-    assert.equal(badgeFor(state(10 * MINUTE), upcoming(11 * MINUTE), NOW)?.label, "archives in 1h");
-    assert.equal(badgeFor(state(10 * MINUTE), upcoming(5 * HOUR + 20 * MINUTE), NOW)?.label, "archives in 6h");
+    assert.equal(badgeFor(state(10 * MINUTE), upcoming(11 * MINUTE), NOW)?.label, "archives in 1h 10m");
   });
 
-  it("switches to days from a day out", () => {
+  it("says hours and minutes under a day, and drops zero minutes", () => {
+    assert.equal(badgeFor(state(HOUR), due, NOW)?.label, "archives in 1h");
+    assert.equal(badgeFor(state(10 * MINUTE), upcoming(5 * HOUR + 20 * MINUTE), NOW)?.label, "archives in 6h 10m");
+    assert.equal(badgeFor(state(23 * HOUR + 59 * MINUTE), due, NOW)?.label, "archives in 23h 59m");
+  });
+
+  it("switches to whole days from a day out", () => {
+    assert.equal(badgeFor(state(24 * HOUR), due, NOW)?.label, "archives in 1d");
     assert.equal(badgeFor(state(10 * MINUTE), upcoming(47 * HOUR), NOW)?.label, "archives in 2d");
   });
 
@@ -53,9 +59,7 @@ describe("badgeFor", () => {
 
   it("ticks at the unit of the label it turns into next", () => {
     assert.equal(badgeFor(state(10 * MINUTE), due, NOW)?.tick, "minute");
-    assert.equal(badgeFor(state(10 * MINUTE), upcoming(30 * MINUTE), NOW)?.tick, "minute");
-    assert.equal(badgeFor(state(10 * MINUTE), upcoming(3 * HOUR), NOW)?.tick, "hour");
-    assert.equal(badgeFor(state(10 * MINUTE), upcoming(30 * HOUR), NOW)?.tick, "hour");
+    assert.equal(badgeFor(state(10 * MINUTE), upcoming(30 * HOUR), NOW)?.tick, "minute");
     assert.equal(badgeFor(state(10 * MINUTE), upcoming(47 * HOUR), NOW)?.tick, "day");
     assert.equal(badgeFor(state(-MINUTE), due, NOW)?.tick, null);
   });

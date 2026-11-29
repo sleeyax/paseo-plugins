@@ -1,11 +1,10 @@
 import { useSyncExternalStore } from "react";
 
-export type CountdownResolution = "minute" | "hour" | "day";
+export type CountdownResolution = "minute" | "day";
 
 /** How often each tier wakes, which bounds how stale its labels get. */
 const PERIOD_MS: Record<CountdownResolution, number> = {
   minute: 60_000,
-  hour: 30 * 60_000,
   day: 60 * 60_000,
 };
 
@@ -40,7 +39,6 @@ function createTier(resolution: CountdownResolution) {
 
 const tiers: Record<CountdownResolution, ReturnType<typeof createTier>> = {
   minute: createTier("minute"),
-  hour: createTier("hour"),
   day: createTier("day"),
 };
 const off = { subscribe: () => () => {}, snapshot: () => 0 };
