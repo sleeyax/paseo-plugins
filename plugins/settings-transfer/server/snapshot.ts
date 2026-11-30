@@ -1,10 +1,13 @@
-import { BUNDLE_FORMAT, type BackupReason, type Bundle, type PluginEntry } from "../shared/bundle.ts";
+import { BUNDLE_FORMAT, BUNDLE_VERSION, type BackupReason, type Bundle, type PluginEntry } from "../shared/bundle.ts";
+import type { PaseoCategory } from "../shared/paseo.ts";
+import { backupPaseo, exportPaseo } from "./paseo.ts";
 import type { HostState, InstalledPlugin, PluginDocuments } from "./plan.ts";
 
 /** The selected plugins that have saved settings; one on defaults has nothing to carry. */
-export function buildExport(host: HostState, pluginIds: readonly string[], createdAt: string): Bundle {
+export function buildExport(host: HostState, pluginIds: readonly string[], paseoCategories: readonly PaseoCategory[], createdAt: string): Bundle {
   const ids = [...new Set(pluginIds)].filter((id) => (host.stored.get(id)?.size ?? 0) > 0).sort();
-  return { format: BUNDLE_FORMAT, formatVersion: 1, kind: "export", createdAt, plugins: entries(host, ids) };
+  const paseo = exportPaseo(host.paseo, paseoCategories);
+  return { format: BUNDLE_FORMAT, formatVersion: BUNDLE_VERSION, kind: "export", createdAt, ...(paseo ? { paseo } : {}), plugins: entries(host, ids) };
 }
 
 /**
@@ -13,7 +16,7 @@ export function buildExport(host: HostState, pluginIds: readonly string[], creat
  */
 export function buildBackup(host: HostState, reason: BackupReason, createdAt: string): Bundle {
   const ids = [...new Set([...host.installed.keys(), ...host.stored.keys()])].sort();
-  return { format: BUNDLE_FORMAT, formatVersion: 1, kind: "backup", createdAt, reason, plugins: entries(host, ids) };
+  return { format: BUNDLE_FORMAT, formatVersion: BUNDLE_VERSION, kind: "backup", createdAt, reason, paseo: backupPaseo(host.paseo), plugins: entries(host, ids) };
 }
 
 function entries(host: HostState, ids: readonly string[]): Record<string, PluginEntry> {

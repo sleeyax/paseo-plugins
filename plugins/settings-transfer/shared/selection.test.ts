@@ -35,7 +35,7 @@ const mismatched = (pluginId: string) =>
   plugin(pluginId, { status: "version-mismatch", documents: plugin(pluginId).documents.map((document) => ({ ...document, versionMismatch: true, currentVersion: 2 })) });
 
 function preview(mode: Preview["mode"], plugins: PluginPreview[]): Preview {
-  return { kind: mode === "exact" ? "backup" : "export", mode, missingPlugins: "skip", createdAt: "", plugins, leftovers: [] };
+  return { kind: mode === "exact" ? "backup" : "export", mode, missingPlugins: "skip", createdAt: "", paseo: null, plugins, leftovers: [] };
 }
 
 describe("initialChoices", () => {

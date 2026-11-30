@@ -27,11 +27,12 @@ export default function contribute(server: PluginServerContext) {
 
   server.handle(contracts.getPaths, () => service.paths());
   server.handle(contracts.listPlugins, async (_input, { paseo }) => ({ plugins: await service.plugins(paseo) }));
-  server.handle(contracts.exportSettings, async ({ pluginIds }, { paseo }) => ({ text: await service.exportText(paseo, pluginIds) }));
+  server.handle(contracts.listPaseo, async (_input, { paseo }) => ({ categories: await service.paseoCategories(paseo) }));
+  server.handle(contracts.exportSettings, async ({ pluginIds, paseo: categories }, { paseo }) => ({ text: await service.exportText(paseo, pluginIds, categories) }));
   server.handle(contracts.saveFile, async ({ text }) => ({ path: await service.saveFile(text) }));
   server.handle(contracts.loadFile, () => service.loadFile());
   server.handle(contracts.previewImport, ({ text }, { paseo }) => service.preview(paseo, text));
-  server.handle(contracts.applyImport, ({ text, selections }, { paseo }) => service.apply(paseo, text, selections));
+  server.handle(contracts.applyImport, ({ text, selections, paseo: paseoSelection }, { paseo }) => service.apply(paseo, text, selections, paseoSelection));
   server.handle(contracts.reloadPlugin, ({ pluginId }) => service.reload(pluginId));
   server.handle(contracts.listBackups, async () => ({ backups: await service.listBackups() }));
   server.handle(contracts.createBackup, async (_input, { paseo }) => ({ name: await service.createBackup(paseo) }));

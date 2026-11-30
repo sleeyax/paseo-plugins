@@ -16,7 +16,7 @@ afterEach(async () => {
 });
 
 /** A host with these plugins installed, each with a manifest, and the given settings files. */
-async function makeHost(name: string, plugins: string[], files: Record<string, unknown>, settings: Partial<Settings> = {}) {
+async function makeHost(name: string, plugins: string[], files: Record<string, unknown>, settings: Partial<Settings> = {}, daemon: Record<string, unknown> = {}) {
   const home = path.join(temp, name);
   const config: Record<string, { source: "directory"; path: string }> = {};
   for (const id of plugins) {
@@ -31,7 +31,23 @@ async function makeHost(name: string, plugins: string[], files: Record<string, u
     await writeFile(target, JSON.stringify(content));
   }
   const reloaded: string[] = [];
-  const paseo = { config: { get: async () => ({ requestId: "", config: { plugins: config } }) } } as unknown as PaseoApi;
+  // Enough of the daemon's config.patch for these tests: profile lists are replaced, providers merged and removed.
+  let current: Record<string, unknown> = { ...daemon, plugins: config };
+  const patches: Record<string, unknown>[] = [];
+  const paseo = {
+    config: {
+      get: async () => ({ requestId: "", config: current }),
+      patch: async (patch: Record<string, unknown>) => {
+        patches.push(patch);
+        const { removeProviders = [], providers = {}, ...rest } = patch as { removeProviders?: string[]; providers?: Record<string, object> };
+        const merged = { ...(current.providers as Record<string, object> | undefined) };
+        for (const [id, provider] of Object.entries(providers)) merged[id] = { ...merged[id], ...provider };
+        for (const id of removeProviders) delete merged[id];
+        current = { ...current, ...rest, providers: merged };
+        return { requestId: "", config: current };
+      },
+    },
+  } as unknown as PaseoApi;
   let tick = 0;
   const service = createService({
     home,
@@ -50,7 +66,13 @@ async function makeHost(name: string, plugins: string[], files: Record<string, u
       () => true,
       () => false,
     );
-  return { home, service, paseo, reloaded, read, exists };
+  const labelsFile = path.join(home, "projects", "workspace-labels.json");
+  const writeLabels = async (labels: unknown) => {
+    await mkdir(path.dirname(labelsFile), { recursive: true });
+    await writeFile(labelsFile, JSON.stringify(labels));
+  };
+  const readLabels = async () => JSON.parse(await readFile(labelsFile, "utf8"));
+  return { home, service, paseo, reloaded, read, exists, patches, writeLabels, readLabels };
 }
 
 describe("an export imported on another host", () => {
@@ -125,6 +147,37 @@ describe("an export imported on another host", () => {
     );
     assert.deepEqual((await target.service.reload("settings-transfer")).ok, false);
     assert.deepEqual(target.reloaded, []);
+  });
+});
+
+describe("Paseo's own settings", () => {
+  it("carry labels and profiles over, ask for a restart for the labels, and a restore removes the profiles but keeps the labels", async () => {
+    const source = await makeHost("source", [], {}, {}, { agentProfiles: [{ id: "p", name: "Planner", provider: "claude" }], appendSystemPrompt: "Be brief." });
+    await source.writeLabels([{ name: "Plan", color: "emerald" }]);
+    const target = await makeHost("target", [], {}, {}, { appendSystemPrompt: "" });
+    await target.writeLabels([{ name: "plan", color: "sky" }, { name: "local", color: "teal" }]);
+
+    const text = await source.service.exportText(source.paseo, [], ["labels", "agent-profiles", "system-prompt"]);
+    assert.equal(JSON.parse(text).formatVersion, 2);
+
+    const preview = await target.service.preview(target.paseo, text);
+    assert.equal(preview.paseo?.status, "changes");
+    const result = await target.service.apply(target.paseo, text, [], { keys: { labels: ["plan"], "agent-profiles": ["p"], "system-prompt": ["appendSystemPrompt"] } });
+    assert.deepEqual(result.paseo, { outcome: "applied", detail: null, restartForLabels: true });
+    assert.deepEqual(await target.readLabels(), [{ name: "plan", color: "emerald" }, { name: "local", color: "teal" }]);
+    assert.deepEqual(target.patches, [{ agentProfiles: [{ id: "p", name: "Planner", provider: "claude" }], appendSystemPrompt: "Be brief." }]);
+
+    await target.service.apply(target.paseo, await target.service.readBackup(result.backup!), [], null);
+    assert.deepEqual(target.patches.at(-1), { agentProfiles: [], appendSystemPrompt: "" });
+    assert.deepEqual(await target.readLabels(), [{ name: "plan", color: "sky" }, { name: "local", color: "teal" }], "a restore recolours labels back");
+  });
+
+  it("leaves Paseo alone when it is not selected", async () => {
+    const target = await makeHost("target", [], {}, {}, { appendSystemPrompt: "" });
+    const text = JSON.stringify({ format: "paseo-settings-transfer", formatVersion: 2, kind: "export", createdAt: "", paseo: { "system-prompt": { appendSystemPrompt: "x" } }, plugins: {} });
+    const result = await target.service.apply(target.paseo, text, [], null);
+    assert.deepEqual(result.paseo, { outcome: "skipped", detail: "Not selected.", restartForLabels: false });
+    assert.deepEqual(target.patches, []);
   });
 });
 

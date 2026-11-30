@@ -1,7 +1,7 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { useSyncExternalStore } from "react";
 import * as contracts from "../shared/contracts.ts";
-import { type Choices, initialChoices, toSelections } from "../shared/selection.ts";
+import { type Choices, initialChoices, initialPaseoChoice, type PluginChoice, toPaseoSelection, toSelections } from "../shared/selection.ts";
 import { errorMessage } from "./text.ts";
 
 export type ReloadState = { state: "waiting" } | { state: "reloading" } | { state: "done" } | { state: "failed"; error: string };
@@ -10,6 +10,7 @@ interface Previewed {
   text: string;
   preview: contracts.Preview;
   choices: Choices;
+  paseoChoice: PluginChoice;
 }
 
 export type Stage =
@@ -44,7 +45,7 @@ export function createImportFlow(rpc: PluginClientContext["rpc"]) {
     set({ text, stage: { step: "previewing" }, error: null });
     try {
       const result = await rpc(contracts.previewImport, { text });
-      if (run === generation) set({ stage: { step: "preview", text, preview: result, choices: initialChoices(result) } });
+      if (run === generation) set({ stage: { step: "preview", text, preview: result, choices: initialChoices(result), paseoChoice: initialPaseoChoice(result) } });
     } catch (error) {
       if (run === generation) set({ stage: { step: "input" }, error: errorMessage(error) });
     }
@@ -77,6 +78,9 @@ export function createImportFlow(rpc: PluginClientContext["rpc"]) {
     setChoices(choices: Choices) {
       if (state.stage.step === "preview") set({ stage: { ...state.stage, choices } });
     },
+    setPaseoChoice(paseoChoice: PluginChoice) {
+      if (state.stage.step === "preview") set({ stage: { ...state.stage, paseoChoice } });
+    },
     back() {
       generation += 1;
       set({ stage: { step: "input" }, error: null });
@@ -87,7 +91,11 @@ export function createImportFlow(rpc: PluginClientContext["rpc"]) {
       const run = ++generation;
       set({ stage: { ...stage, step: "applying" }, error: null });
       try {
-        const result = await rpc(contracts.applyImport, { text: stage.text, selections: toSelections(stage.preview, stage.choices) });
+        const result = await rpc(contracts.applyImport, {
+          text: stage.text,
+          selections: toSelections(stage.preview, stage.choices),
+          paseo: toPaseoSelection(stage.preview, stage.paseoChoice),
+        });
         if (run !== generation) return;
         const reloads = Object.fromEntries(result.plugins.filter((plugin) => plugin.reload).map((plugin) => [plugin.pluginId, { state: "waiting" } as const]));
         set({ stage: { step: "result", result, reloads } });

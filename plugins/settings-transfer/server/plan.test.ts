@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { BUNDLE_FORMAT, type Bundle, type SettingsDocument } from "../shared/bundle.ts";
 import type { Selection } from "../shared/contracts.ts";
+import { NO_PASEO } from "./paseo.ts";
 import { type HostState, type InstalledPlugin, type PlanOptions, planImport, previewImport } from "./plan.ts";
 import { buildBackup, buildExport } from "./snapshot.ts";
 
@@ -16,6 +17,7 @@ function host(installed: Array<[string, InstalledPlugin]>, stored: Record<string
   return {
     installed: new Map(installed),
     stored: new Map(Object.entries(stored).map(([id, documents]) => [id, new Map(Object.entries(documents))])),
+    paseo: NO_PASEO,
   };
 }
 
@@ -205,7 +207,8 @@ describe("restoring a backup", () => {
 
 describe("buildExport", () => {
   it("leaves out plugins without saved settings and records names and sources", () => {
-    const exported = buildExport(host([plugin("a"), plugin("b")], { a: { settings: doc({ x: 1 }) } }), ["b", "a"], "2026-11-28T12:00:00.000Z");
+    const exported = buildExport(host([plugin("a"), plugin("b")], { a: { settings: doc({ x: 1 }) } }), ["b", "a"], [], "2026-11-28T12:00:00.000Z");
     assert.deepEqual(exported.plugins, { a: { name: "A", source: "github:me/a", documents: { settings: doc({ x: 1 }) } } });
+    assert.equal(exported.paseo, undefined);
   });
 });

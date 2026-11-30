@@ -1,7 +1,8 @@
 import type { Bundle, JsonObject, PluginEntry, SettingsDocument } from "../shared/bundle.ts";
-import type { DocumentPreview, ImportRunMode, KeyChange, PluginPreview, PluginResult, Preview, Selection } from "../shared/contracts.ts";
+import type { DocumentPreview, ImportRunMode, KeyChange, PaseoPreview, PaseoSelection, PluginPreview, PluginResult, Preview, Selection } from "../shared/contracts.ts";
 import { jsonEqual, summarize } from "../shared/json.ts";
 import type { ImportMode, MissingPluginMode } from "../shared/settings.ts";
+import { type PaseoHost, type PaseoPlan, planPaseo, previewPaseo } from "./paseo.ts";
 
 export interface InstalledPlugin {
   id: string;
@@ -17,6 +18,7 @@ export interface HostState {
   installed: ReadonlyMap<string, InstalledPlugin>;
   /** Every directory under `plugin-settings/`, installed plugin or not. */
   stored: ReadonlyMap<string, PluginDocuments>;
+  paseo: PaseoHost;
 }
 
 export interface PlanOptions {
@@ -42,6 +44,8 @@ export interface Plan {
   /** This plugin's own step, if any, comes last: its settings decide how the rest of the import runs. */
   steps: Step[];
   skipped: PluginResult[];
+  paseoPreview: PaseoPreview | null;
+  paseo: PaseoPlan;
 }
 
 const NO_DOCUMENTS: PluginDocuments = new Map();
@@ -54,7 +58,8 @@ export function previewImport(bundle: Bundle, host: HostState, options: PlanOpti
   const mode = runMode(bundle, options.importMode);
   const plugins = Object.entries(bundle.plugins).map(([pluginId, entry]) => previewPlugin(pluginId, entry, host, mode, options));
   const leftovers = mode === "exact" ? [...host.stored.keys()].filter((id) => !Object.hasOwn(bundle.plugins, id) && !host.installed.has(id)) : [];
-  return { kind: bundle.kind, mode, missingPlugins: options.missingPlugins, createdAt: bundle.createdAt, plugins, leftovers };
+  const paseo = previewPaseo(bundle.paseo, host.paseo, mode);
+  return { kind: bundle.kind, mode, missingPlugins: options.missingPlugins, createdAt: bundle.createdAt, paseo, plugins, leftovers };
 }
 
 function previewPlugin(pluginId: string, entry: PluginEntry, host: HostState, mode: ImportRunMode, options: PlanOptions): PluginPreview {
@@ -122,7 +127,7 @@ function previewDeletion(settingsId: string, current: SettingsDocument): Documen
  * Turns a preview the user has made choices on into file operations.
  * It is computed again from the files as they are when Apply runs, so a change made since the preview is not overwritten blindly.
  */
-export function planImport(bundle: Bundle, host: HostState, options: PlanOptions, selections: readonly Selection[]): Plan {
+export function planImport(bundle: Bundle, host: HostState, options: PlanOptions, selections: readonly Selection[], paseoSelection: PaseoSelection | null = null): Plan {
   const preview = previewImport(bundle, host, options);
   const chosen = new Map(selections.map((selection) => [selection.pluginId, selection]));
   const steps: Step[] = [];
@@ -152,7 +157,7 @@ export function planImport(bundle: Bundle, host: HostState, options: PlanOptions
   }
 
   steps.sort((left, right) => Number(left.pluginId === options.selfId) - Number(right.pluginId === options.selfId));
-  return { mode: preview.mode, steps, skipped };
+  return { mode: preview.mode, steps, skipped, paseoPreview: preview.paseo, paseo: planPaseo(bundle.paseo, host.paseo, preview.mode, paseoSelection) };
 }
 
 function documentOperations(

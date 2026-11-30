@@ -1,6 +1,7 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
 import { BACKUP_REASONS, BUNDLE_KINDS, PLUGIN_ID_PATTERN, SETTINGS_ID_PATTERN } from "./bundle.ts";
+import { PASEO_CATEGORIES } from "./paseo.ts";
 import { MISSING_PLUGIN_MODES } from "./settings.ts";
 
 const pluginId = z.string().regex(PLUGIN_ID_PATTERN);
@@ -20,6 +21,8 @@ export type ImportRunMode = (typeof IMPORT_RUN_MODES)[number];
 
 export const keyChangeSchema = z.object({
   key: z.string(),
+  /** What the preview shows instead of the key, when the key alone does not say what it is. */
+  label: z.string().optional(),
   /** `removed` only happens when the whole document is replaced: the key falls back to the plugin's default. */
   change: z.enum(["changed", "added", "removed"]),
   current: z.string().nullable(),
@@ -56,11 +59,22 @@ export const pluginPreviewSchema = z.object({
 });
 export type PluginPreview = z.infer<typeof pluginPreviewSchema>;
 
+export const paseoPreviewSchema = z.object({
+  status: z.enum(["changes", "same"]),
+  /** One per category the import carries, with the category as its settings ID. */
+  documents: z.array(documentPreviewSchema),
+  /** Why the import's labels are left out, or null. */
+  labelsBlocked: z.string().nullable(),
+});
+export type PaseoPreview = z.infer<typeof paseoPreviewSchema>;
+
 export const previewSchema = z.object({
   kind: z.enum(BUNDLE_KINDS),
   mode: z.enum(IMPORT_RUN_MODES),
   missingPlugins: z.enum(MISSING_PLUGIN_MODES),
   createdAt: z.string(),
+  /** Null when the import carries none of Paseo's own settings. */
+  paseo: paseoPreviewSchema.nullable(),
   plugins: z.array(pluginPreviewSchema),
   /** On a restore: plugins this host no longer has whose saved settings the backup did not have either, and which are deleted. */
   leftovers: z.array(z.string()),
@@ -74,6 +88,12 @@ export const selectionSchema = z.object({
   keys: z.record(z.string().regex(SETTINGS_ID_PATTERN), z.array(z.string())),
 });
 export type Selection = z.infer<typeof selectionSchema>;
+
+export const paseoSelectionSchema = z.object({
+  /** The changed entries to import, per category; ignored on a restore, which imports everything. */
+  keys: z.partialRecord(z.enum(PASEO_CATEGORIES), z.array(z.string())),
+});
+export type PaseoSelection = z.infer<typeof paseoSelectionSchema>;
 
 export const OUTCOMES = ["applied", "skipped", "failed"] as const;
 export type Outcome = (typeof OUTCOMES)[number];
@@ -89,10 +109,19 @@ export const pluginResultSchema = z.object({
 });
 export type PluginResult = z.infer<typeof pluginResultSchema>;
 
+export const paseoResultSchema = z.object({
+  outcome: z.enum(OUTCOMES),
+  detail: z.string().nullable(),
+  /** Labels were written, and the daemon only reads them when it starts. */
+  restartForLabels: z.boolean(),
+});
+export type PaseoResult = z.infer<typeof paseoResultSchema>;
+
 export const applyResultSchema = z.object({
   mode: z.enum(IMPORT_RUN_MODES),
   /** The backup taken before applying, if any. */
   backup: z.string().nullable(),
+  paseo: paseoResultSchema.nullable(),
   plugins: z.array(pluginResultSchema),
 });
 export type ApplyResult = z.infer<typeof applyResultSchema>;
@@ -120,9 +149,22 @@ export const listPlugins = defineRpc({
   output: z.object({ plugins: z.array(installedPluginSchema) }),
 });
 
+export const paseoCategorySchema = z.object({
+  id: z.enum(PASEO_CATEGORIES),
+  /** The entries this host has, by name; empty when there is nothing to export. */
+  entries: z.array(z.string()),
+});
+export type PaseoCategorySummary = z.infer<typeof paseoCategorySchema>;
+
+export const listPaseo = defineRpc({
+  name: "settings-transfer.paseo",
+  input: z.object({}),
+  output: z.object({ categories: z.array(paseoCategorySchema) }),
+});
+
 export const exportSettings = defineRpc({
   name: "settings-transfer.export",
-  input: z.object({ pluginIds: z.array(pluginId).min(1) }),
+  input: z.object({ pluginIds: z.array(pluginId), paseo: z.array(z.enum(PASEO_CATEGORIES)) }),
   output: z.object({ text: z.string() }),
 });
 
@@ -138,7 +180,7 @@ export const previewImport = defineRpc({ name: "settings-transfer.preview", inpu
 
 export const applyImport = defineRpc({
   name: "settings-transfer.apply",
-  input: bundleText.extend({ selections: z.array(selectionSchema) }),
+  input: bundleText.extend({ selections: z.array(selectionSchema), paseo: paseoSelectionSchema.nullable() }),
   output: applyResultSchema,
 });
 

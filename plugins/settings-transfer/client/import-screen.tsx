@@ -6,7 +6,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import * as contracts from "../shared/contracts.ts";
-import { type Choices, isIncluded, offeredKeys, pluginControl } from "../shared/selection.ts";
+import { type Choices, isIncluded, isPaseoIncluded, offeredKeys, type PluginChoice, type PluginControl, paseoControl, pluginControl } from "../shared/selection.ts";
 import { PLUGIN_ID } from "../shared/identity.ts";
 import { DEFAULT_SETTINGS, type Settings, settingsDocument } from "../shared/settings.ts";
 import { type FlowState, type ImportFlow, type ReloadState, useImportFlow } from "./import-flow.ts";
@@ -18,7 +18,7 @@ import { spacing } from "./theme.ts";
 const MODE_HINTS: Record<contracts.ImportRunMode, string> = {
   merge: "Merge: imported settings overwrite the same settings here, and the rest stay as they are. Change it under Options.",
   replace: "Replace: each imported plugin's settings are replaced as a whole, and settings left out fall back to defaults. Change it under Options.",
-  exact: "This is a backup. Restoring puts every plugin it holds back exactly as it was.",
+  exact: "This is a backup. Restoring puts Paseo and every plugin it holds back exactly as they were.",
 };
 
 export function createImportScreen(flow: ImportFlow) {
@@ -35,10 +35,12 @@ export function createImportScreen(flow: ImportFlow) {
           theme={theme}
           preview={stage.preview}
           choices={stage.choices}
+          paseoChoice={stage.paseoChoice}
           settings={settings}
           applying={stage.step === "applying"}
           error={state.error}
           onChoices={flow.setChoices}
+          onPaseoChoice={flow.setPaseoChoice}
           onApply={() => void flow.apply()}
           onBack={flow.back}
         />
@@ -86,25 +88,31 @@ function PreviewView({
   theme,
   preview,
   choices,
+  paseoChoice,
   settings,
   applying,
   error,
   onChoices,
+  onPaseoChoice,
   onApply,
   onBack,
 }: {
   theme: PluginTheme;
   preview: contracts.Preview;
   choices: Choices;
+  paseoChoice: PluginChoice;
   settings: Settings;
   applying: boolean;
   error: string | null;
   onChoices: (choices: Choices) => void;
+  onPaseoChoice: (choice: PluginChoice) => void;
   onApply: () => void;
   onBack: () => void;
 }) {
   const included = preview.plugins.filter((plugin) => isIncluded(preview.mode, plugin, choices[plugin.pluginId])).length;
-  const changing = included + preview.leftovers.length;
+  const pluginCount = included + preview.leftovers.length;
+  const paseoIncluded = isPaseoIncluded(preview.mode, preview.paseo, paseoChoice);
+  const changing = pluginCount + (paseoIncluded ? 1 : 0);
   const restoring = preview.mode === "exact";
   const backupNote = settings.backupBeforeApply ? " The current settings are backed up first." : " No backup is taken first; turn it on under Options.";
 
@@ -112,6 +120,17 @@ function PreviewView({
     <View style={{ gap: spacing[6] }}>
       <SettingsSection title={restoring ? `Restore the backup from ${new Date(preview.createdAt).toLocaleString()}` : `Import the export from ${new Date(preview.createdAt).toLocaleString()}`}>
         <Text style={mutedText(theme)}>{MODE_HINTS[preview.mode]}</Text>
+        {preview.paseo ? (
+          <GroupCard
+            mode={preview.mode}
+            name="Paseo"
+            hint={paseoHint(preview.paseo)}
+            control={paseoControl(preview.mode, preview.paseo)}
+            documents={preview.paseo.documents}
+            choice={paseoChoice}
+            onChoice={onPaseoChoice}
+          />
+        ) : null}
         {preview.plugins.map((plugin) => (
           <PluginCard
             key={plugin.pluginId}
@@ -131,7 +150,7 @@ function PreviewView({
       <SettingsSection title="Apply">
         <SettingsCard>
           <SettingsAction
-            label={changing === 0 ? "Nothing to change" : `Change the settings of ${changing} ${changing === 1 ? "plugin" : "plugins"}`}
+            label={applyLabel(paseoIncluded, pluginCount)}
             hint={changing === 0 ? undefined : `Changed plugins are reloaded afterwards.${backupNote}`}
             error={error}
             actionLabel={applying ? "Applying…" : "Apply"}
@@ -145,23 +164,54 @@ function PreviewView({
   );
 }
 
-function PluginCard({
+function applyLabel(paseo: boolean, plugins: number): string {
+  const pluginPart = plugins > 0 ? `${plugins} ${plugins === 1 ? "plugin" : "plugins"}` : null;
+  const parts = [paseo ? "Paseo" : null, pluginPart].filter(Boolean);
+  return parts.length === 0 ? "Nothing to change" : `Change the settings of ${parts.join(" and ")}`;
+}
+
+function paseoHint(paseo: contracts.PaseoPreview): string | undefined {
+  const labels = paseo.documents.some((document) => document.settingsId === "labels") ? "Labels are only added or recoloured, never deleted, and show once you restart the daemon." : null;
+  const status = paseo.status === "same" ? "Already the same here." : null;
+  return [paseo.labelsBlocked, status, labels].filter(Boolean).join(" ") || undefined;
+}
+
+function PluginCard({ mode, plugin, choice, onChoice }: { mode: contracts.ImportRunMode; plugin: contracts.PluginPreview; choice: PluginChoice | undefined; onChoice: (choice: PluginChoice) => void }) {
+  return (
+    <GroupCard
+      mode={mode}
+      name={plugin.name}
+      hint={pluginHint(mode, plugin)}
+      control={pluginControl(mode, plugin)}
+      documents={plugin.documents}
+      choice={choice}
+      onChoice={onChoice}
+    />
+  );
+}
+
+/** A plugin's settings, or Paseo's, with a switch to include them and one per changed key. */
+function GroupCard({
   mode,
-  plugin,
+  name,
+  hint,
+  control,
+  documents,
   choice,
   onChoice,
 }: {
   mode: contracts.ImportRunMode;
-  plugin: contracts.PluginPreview;
-  choice: { on: boolean; unticked: Record<string, readonly string[]> } | undefined;
-  onChoice: (choice: { on: boolean; unticked: Record<string, readonly string[]> }) => void;
+  name: string;
+  hint: string | undefined;
+  control: PluginControl;
+  documents: readonly contracts.DocumentPreview[];
+  choice: PluginChoice | undefined;
+  onChoice: (choice: PluginChoice) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const control = pluginControl(mode, plugin);
   const current = choice ?? { on: false, unticked: {} };
-  const changeCount = plugin.documents.reduce((sum, document) => sum + document.changes.length, 0);
-  const unchanged = plugin.documents.reduce((sum, document) => sum + document.unchanged, 0);
-  const hint = pluginHint(mode, plugin);
+  const changeCount = documents.reduce((sum, document) => sum + document.changes.length, 0);
+  const unchanged = documents.reduce((sum, document) => sum + document.unchanged, 0);
   const keysEditable = mode !== "exact" && control !== "none" && current.on;
 
   const tickKey = (settingsId: string, key: string, on: boolean) => {
@@ -174,9 +224,9 @@ function PluginCard({
   return (
     <SettingsCard>
       {control === "none" ? (
-        <SettingsRow label={plugin.name} hint={hint} />
+        <SettingsRow label={name} hint={hint} />
       ) : (
-        <SettingsSwitch label={plugin.name} hint={hint} value={current.on} onValueChange={(on) => onChoice({ ...current, on })} />
+        <SettingsSwitch label={name} hint={hint} value={current.on} onValueChange={(on) => onChoice({ ...current, on })} />
       )}
       {changeCount > 0 ? (
         <SettingsAction
@@ -187,11 +237,11 @@ function PluginCard({
         />
       ) : null}
       {expanded
-        ? plugin.documents.flatMap((document) => {
-            const offered = new Set(offeredKeys(plugin, document.settingsId));
+        ? documents.flatMap((document) => {
+            const offered = new Set(offeredKeys({ documents }, document.settingsId));
             const skipped = new Set(current.unticked[document.settingsId] ?? []);
             return document.changes.map((change) => {
-              const label = plugin.documents.length > 1 ? `${document.settingsId} › ${change.key}` : change.key;
+              const label = change.label ?? (documents.length > 1 ? `${document.settingsId} › ${change.key}` : change.key);
               const detail = `${change.current ?? "default"} → ${change.imported ?? "default"}`;
               const id = `${document.settingsId}/${change.key}`;
               return keysEditable && offered.has(change.key) ? (
@@ -249,7 +299,18 @@ function ResultView({
   return (
     <View style={{ gap: spacing[6] }}>
       <SettingsSection title={result.mode === "exact" ? "Restored" : "Imported"}>
+        {result.paseo?.restartForLabels ? (
+          <SettingsCard>
+            <SettingsRow
+              label="Restart the Paseo daemon to see the imported labels"
+              error="Until then, any label change on this host, including assigning a label to a workspace, undoes them."
+            />
+          </SettingsCard>
+        ) : null}
         <SettingsCard>
+          {result.paseo ? (
+            <SettingsRow label="Paseo" hint={paseoResultHint(result.paseo)} error={result.paseo.outcome === "failed" ? result.paseo.detail : null} />
+          ) : null}
           {result.plugins.map((plugin) => (
             <SettingsRow
               key={plugin.pluginId}
@@ -268,6 +329,12 @@ function ResultView({
       </SettingsCard>
     </View>
   );
+}
+
+function paseoResultHint(paseo: contracts.PaseoResult): string {
+  if (paseo.outcome === "failed") return "Not imported.";
+  if (paseo.outcome === "skipped") return `Skipped. ${paseo.detail ?? ""}`.trim();
+  return `Imported. ${paseo.detail ?? ""}`.trim();
 }
 
 function resultHint(plugin: contracts.PluginResult, reload: ReloadState | undefined): string {
