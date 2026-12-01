@@ -2,5 +2,10 @@
   "id": "task-runner",
   "name": "Task Runner",
   "description": "Run a project's own scripts from a sidebar panel.",
+  "media": [
+    "docs/screenshots/panel.png",
+    "docs/screenshots/output.png",
+    "docs/screenshots/running.png"
+  ],
   "requirements": { "paseo": ">=0.15.0" }
 }
