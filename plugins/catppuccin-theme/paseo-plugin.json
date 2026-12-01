@@ -2,5 +2,11 @@
   "id": "catppuccin-theme",
   "name": "Catppuccin Theme",
   "description": "Adds all four Catppuccin flavours — Latte, Frappé, Macchiato, and Mocha — as Paseo app themes.",
+  "media": [
+    "docs/screenshots/mocha.png",
+    "docs/screenshots/macchiato.png",
+    "docs/screenshots/frappe.png",
+    "docs/screenshots/latte.png"
+  ],
   "requirements": { "paseo": ">=0.16.0" }
 }
