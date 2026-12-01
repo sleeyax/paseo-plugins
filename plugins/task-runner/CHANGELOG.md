@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/sleeyax/paseo-plugins/compare/task-runner-v1.0.0...task-runner-v1.0.1) (2026-12-01)
+
+
+### Documentation
+
+* **task-runner:** list the screenshots in the manifest in README order ([623e45c](https://github.com/sleeyax/paseo-plugins/commit/623e45c3fc62dc3c72cfc4b21dddd159b82bab30))
+
 ## 1.0.0 (2026-11-10)
 
 

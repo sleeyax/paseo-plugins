@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/sleeyax/paseo-plugins/compare/catppuccin-theme-v0.2.1...catppuccin-theme-v0.2.2) (2026-12-01)
+
+
+### Documentation
+
+* **catppuccin-theme:** list the screenshots in the manifest, dark flavours first ([3224d3f](https://github.com/sleeyax/paseo-plugins/commit/3224d3f72a429b128d61d79d7d0fa0b7d3874b46))
+
 ## [0.2.1](https://github.com/sleeyax/paseo-plugins/compare/catppuccin-theme-v0.2.0...catppuccin-theme-v0.2.1) (2026-11-28)
 
 
