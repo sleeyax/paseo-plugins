@@ -5,6 +5,6 @@
   "packageManager": "pnpm@11.24.0",
   "scripts": {
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "node --test \"scripts/**/*.test.mjs\" && pnpm -r test"
   }
 }
