@@ -18,7 +18,7 @@ It reads this repository and writes only to GitHub, and only after the user appr
 
 ## Steps
 
-### 0. Confirm the checkout
+### 0. Confirm the checkout and the packages to review
 
 ```sh
 git rev-parse --show-toplevel
@@ -32,6 +32,15 @@ The root must hold `pnpm-workspace.yaml` and `plugins/*/paseo-plugin.json`; othe
 The run analyses the working copy as it is.
 When `HEAD` is not the default branch, the tree is dirty, or the branch is behind `origin`, warn the user in one line naming which, because findings will then describe that copy rather than what is released, and carry on.
 
+List the **deprecated packages**, the ones whose `package.json` has a `deprecated` field:
+
+```sh
+grep -l '"deprecated":' plugins/*/package.json apps/*/package.json
+```
+
+Skip them for the rest of the run: they get no findings of any kind, breaking changes included, no ideas and no issue comments.
+Every later mention of a package or plugin means one that is not deprecated.
+
 ### 1. Find the baseline and the releases after it
 
 ```sh
@@ -43,7 +52,7 @@ The baseline is, in order of precedence:
 
 1. a version the user named for this run;
 2. the highest version in the title of the most recently created `paseo-release` issue (`Adopt Paseo 0.11.0: …` gives `0.11.0`; `Adopt Paseo 0.11.1–0.12.0: …` gives `0.12.0`);
-3. with no such issue, the lowest `@getpaseo/plugin` version across `plugins/*/package.json` and `apps/*/package.json`.
+3. with no such issue, the lowest `@getpaseo/plugin` version across `plugins/*/package.json` and `apps/*/package.json`, leaving out the deprecated packages.
 
 The releases to review are the stable ones newer than the baseline, by semver.
 Betas are skipped; their notes reappear in the stable release.
@@ -69,7 +78,7 @@ Read daemon source (`packages/server`) only to settle a specific question a find
 
 ### 3. Read this repository's side
 
-- Every package under `plugins/` and `apps/`: its `paseo-plugin.json`, `package.json`, entries (`index.client.tsx`, `index.server.ts`), and the `client/`, `server/` and `shared/` modules a finding touches.
+- Every package under `plugins/` and `apps/` that is not deprecated: its `paseo-plugin.json`, `package.json`, entries (`index.client.tsx`, `index.server.ts`), and the `client/`, `server/` and `shared/` modules a finding touches.
 - Every package's `CLAUDE.md`. By the root `CLAUDE.md`'s rule it records only what Paseo's reference does not, so it is where this repo's **workarounds** live: the limits, gotchas and hand-written substitutes that exist because Paseo lacked something.
 - Every README section that shows a `paseo` command, including the root `README.md` and the README template in the root `CLAUDE.md`.
 - Open issues: `gh issue list --state open --limit 200 --json number,title,labels,body`. Note the ones waiting on a Paseo version ("Blocked on Paseo 0.11"), the open `bug` issues, and any that already cover a change you are about to propose.
@@ -112,7 +121,7 @@ Body sections, one sentence per line:
 - **Numbered parts**: one per breaking change, retired workaround or improvement, in that priority. Each says what to change and where, the evidence, any trap, whether it raises the minimum Paseo version, and what is out of scope for it. Say which part lands first when one blocks users today; otherwise the parts are independent.
 - **Unblocked and possibly fixed issues**: links, and that they are tracked there.
 - **Ideas**: one line each, no acceptance criteria. Omit when empty.
-- **Not in scope**: every capability considered and rejected, with the reason, so the next run and the implementing agent do not propose it again.
+- **Not in scope**: every capability considered and rejected, with the reason, so the next run and the implementing agent do not propose it again. Name the deprecated packages here in one line.
 - **Acceptance**: a checkbox per part, plus `pnpm typecheck` and `pnpm test` passing at the root, and each changed plugin loading after `paseo plugin reload <id>` on a daemon of the new version.
 
 Draft a comment for each unblocked issue (`Unblocked by Paseo <version>: <release link>. Tracked in #<new issue>.`) and each candidate fix (`May be fixed by Paseo <version> (<PR link>); verify before closing. Tracked in #<new issue>.`).
@@ -139,4 +148,5 @@ For a marker issue, create it with `--label paseo-release` alone and `gh issue c
 - The issue's URL and the comments posted.
 - Findings outside this repository, each with its link and what the user should do about it.
 - Any workaround found in code that no package `CLAUDE.md` records.
+- The deprecated packages that were skipped.
 - The checkout warning from step 0, when there was one.
