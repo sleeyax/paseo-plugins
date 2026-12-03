@@ -84,7 +84,7 @@ Install the plugin you are working on [from source](#from-source), then:
    pnpm --filter @paseo-plugins/<name> test
    ```
 
-   Or every package at once, from the repository root:
+   Or everything at once, from the repository root:
 
    ```sh
    pnpm typecheck
@@ -112,3 +112,6 @@ Releases are automatic, so there is no version to bump or changelog to write by 
 A `feat` releases a minor version, a `fix` a patch version, and `chore` or `docs` nothing. A breaking change, marked with `!` after the type (`feat!: ...`) or a `BREAKING CHANGE:` footer, releases a major version. To release a specific version instead, add a `Release-As: 1.0.0` footer to the commit.
 
 The package a commit releases is the one whose files it touches, so try to keep each commit inside one package.
+
+After a release, the workflow submits every released plugin that is already listed on [Paseo Community Plugins](https://paseo.sh/plugins) to the registry, unless its previous submission is still open.
+It files the submission with the `REGISTRY_TOKEN` repository secret, a classic personal access token with the `public_repo` scope.
