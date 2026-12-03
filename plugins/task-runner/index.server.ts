@@ -1,9 +1,9 @@
-import type { PaseoApi } from "@getpaseo/client";
 import type { PluginRpcContract } from "@getpaseo/plugin";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import type { ZodType, input as ZodInput, output as ZodOutput } from "zod";
 import { discoverTasks } from "./server/discovery/discover.ts";
 import { InferredTargets } from "./server/discovery/inferred-targets.ts";
+import type { PaseoApi } from "./server/paseo-types.ts";
 import { join } from "node:path";
 import { dataDirectory } from "./server/paths.ts";
 import { createPaseoTerminals } from "./server/runs/paseo-terminals.ts";

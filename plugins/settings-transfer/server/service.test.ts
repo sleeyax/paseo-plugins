@@ -1,10 +1,10 @@
-import type { PaseoApi } from "@getpaseo/client";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { DEFAULT_SETTINGS, type Settings } from "../shared/settings.ts";
+import type { PaseoApi } from "./paseo-types.ts";
 import { createService } from "./service.ts";
 
 let temp: string;

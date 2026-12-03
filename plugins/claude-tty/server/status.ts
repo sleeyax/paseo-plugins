@@ -1,9 +1,9 @@
-import type { PaseoApi } from "@getpaseo/client";
 import type { StatusPayload } from "../shared/contracts.ts";
 import { claudeCandidates, defaultStateDirectory, type Env } from "./paths.ts";
 import { IDLE_TIMEOUT_ENV, parseIdleTimeout } from "../shared/settings.ts";
 import { firstExecutable } from "./checkout.ts";
 import { resolveAdapter } from "./adapter.ts";
+import type { PaseoApi } from "./paseo-types.ts";
 import type { Settings } from "./settings.ts";
 import { readLegacyProvider } from "./upgrade.ts";
 

@@ -1,4 +1,3 @@
-import type { PaseoApi } from "@getpaseo/client";
 import type {
   DoctorPayload,
   RemoveStatePayload,
@@ -6,6 +5,7 @@ import type {
   StatusPayload,
 } from "../shared/contracts.ts";
 import { lastDoctorReport, runDoctor } from "./doctor.ts";
+import type { PaseoApi } from "./paseo-types.ts";
 import { listSessions, quarantineSession, releaseLock, releaseStaleLocks, stopSession } from "./sessions.ts";
 import { removeState } from "./uninstall.ts";
 import type { Settings } from "./settings.ts";
