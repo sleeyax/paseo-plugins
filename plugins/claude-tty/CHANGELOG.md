@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/sleeyax/paseo-plugins/compare/claude-tty-v0.7.0...claude-tty-v0.7.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* make the other plugins install without a local @getpaseo/client ([#213](https://github.com/sleeyax/paseo-plugins/issues/213)) ([13fc82c](https://github.com/sleeyax/paseo-plugins/commit/13fc82c2d17c30a5cd630630f153456c4a8f9528))
+
 ## [0.7.0](https://github.com/sleeyax/paseo-plugins/compare/claude-tty-v0.6.0...claude-tty-v0.7.0) (2026-11-26)
 
 

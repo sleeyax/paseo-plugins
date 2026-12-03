@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/sleeyax/paseo-plugins/compare/claude-tty-acp-v0.7.0...claude-tty-acp-v0.7.1) (2026-12-03)
+
+
+### Miscellaneous Chores
+
+* **claude-tty-acp:** Synchronize claude-tty versions
+
 ## [0.7.0](https://github.com/sleeyax/paseo-plugins/compare/claude-tty-acp-v0.6.0...claude-tty-acp-v0.7.0) (2026-11-26)
 
 

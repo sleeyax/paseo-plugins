@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/sleeyax/paseo-plugins/compare/task-runner-v1.0.1...task-runner-v1.0.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* make the other plugins install without a local @getpaseo/client ([#213](https://github.com/sleeyax/paseo-plugins/issues/213)) ([13fc82c](https://github.com/sleeyax/paseo-plugins/commit/13fc82c2d17c30a5cd630630f153456c4a8f9528))
+
 ## [1.0.1](https://github.com/sleeyax/paseo-plugins/compare/task-runner-v1.0.0...task-runner-v1.0.1) (2026-12-01)
 
 
