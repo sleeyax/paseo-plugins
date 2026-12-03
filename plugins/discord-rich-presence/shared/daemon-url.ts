@@ -9,7 +9,7 @@ function isIpcHost(host: string): boolean {
 }
 
 /**
- * Mirrors the CLI's host resolution order, minus its IPC support: the SDK dials through
+ * Mirrors the CLI's host resolution order, minus its IPC support: the socket dials through
  * `globalThis.WebSocket`, which cannot open a unix socket, so a daemon listening on one is
  * reported rather than silently missed.
  */

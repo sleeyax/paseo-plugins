@@ -25,8 +25,7 @@ function coerceStatus(raw: unknown): WorkspaceStatus {
 }
 
 /**
- * The daemon's payload types reach us as `any`, the protocol package not being installed
- * alongside the client SDK, so every field is checked here rather than trusted.
+ * The daemon's answers reach us as untyped JSON, so every field is checked here rather than trusted.
  */
 export function toWorkspaceActivity(entry: unknown): WorkspaceActivity | null {
   const workspace = entry as Record<string, unknown> | null;
