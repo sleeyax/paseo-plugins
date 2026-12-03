@@ -103,10 +103,11 @@ importers:
         version: 4.4.3
 
   plugins/discord-rich-presence:
-    devDependencies:
+    dependencies:
       '@getpaseo/client':
         specifier: 0.13.0
         version: 0.13.0
+    devDependencies:
       '@getpaseo/plugin':
         specifier: 0.13.0
         version: 0.13.0(@getpaseo/client@0.13.0)(@getpaseo/protocol@0.13.0)(react-native@0.81.5(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.1.0)(supports-color@8.1.1))(react@19.1.0)(typescript@5.9.3)(zod@4.4.3)

@@ -8,3 +8,4 @@ So `server/daemon.ts` opens its own websocket from `contribute`, the way the CLI
 
 - The plugin resolves the daemon's address and password itself, and cannot dial a daemon that listens on a Unix socket or named pipe.
 - The connection must close in the contribution's cleanup, or a reload waits on it.
+- The plugin bundles `@getpaseo/client`, which the daemon does not provide, so installing it runs pnpm.
