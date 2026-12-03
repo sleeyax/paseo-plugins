@@ -1,4 +1,4 @@
-import type { PaseoAgent, PaseoWorkspace } from "@getpaseo/client";
+import type { PaseoAgent, PaseoWorkspace } from "./paseo-types.ts";
 import type { Settings, WorkspaceKind } from "../shared/settings.ts";
 import type { SkipReason, Verdict, WorkspaceSummary } from "../shared/verdicts.ts";
 

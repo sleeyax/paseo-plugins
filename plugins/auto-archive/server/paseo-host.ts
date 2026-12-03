@@ -1,4 +1,4 @@
-import type { PaseoApi, PaseoWorkspaceHandle } from "@getpaseo/client";
+import type { PaseoApi, PaseoWorkspaceHandle } from "./paseo-types.ts";
 import type { AgentSnapshot, WorkspaceSnapshot } from "./evaluate.ts";
 
 export type MetadataPatch = Parameters<PaseoWorkspaceHandle["setMetadata"]>[0];

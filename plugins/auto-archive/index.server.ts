@@ -1,4 +1,4 @@
-import type { PaseoApi } from "@getpaseo/client";
+import type { PaseoApi } from "./server/paseo-types.ts";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { join } from "node:path";
 import { checkWorktree } from "./server/git.ts";
