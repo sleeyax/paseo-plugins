@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { PaseoApi } from "@getpaseo/client";
 import type { StatusPayload } from "../shared/contracts.ts";
+import type { PaseoApi } from "./paseo-types.ts";
 import { ADAPTER_BINARY_NAME, daemonConfigPath, type Env } from "./paths.ts";
 import { listAgents } from "./sessions.ts";
 

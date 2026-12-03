@@ -1,4 +1,4 @@
-import type { PaseoAgent, PaseoAgentHandle, PaseoAgentPermissionResponse, PaseoApi } from "@getpaseo/client";
+import type { PaseoAgent, PaseoAgentHandle, PaseoAgentPermissionResponse, PaseoApi } from "../paseo-types.ts";
 import type { GuideAgentSettings } from "../settings.ts";
 import { GUIDE_AGENT_LABEL, GuideAgentError, type GuideAgentPort } from "./port.ts";
 import { readOnlyCommand } from "./read-only-command.ts";

@@ -1,8 +1,8 @@
-import type { PaseoApi } from "@getpaseo/client";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import type { RunPaseo } from "./cli.ts";
+import type { PaseoApi } from "./paseo-types.ts";
 import type { InstalledPlugin } from "./plan.ts";
 
 const DEFAULT_REGISTRY_HOST = "plugins.paseo.sh";

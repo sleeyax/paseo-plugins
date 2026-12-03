@@ -142,6 +142,6 @@ export class PresenceService {
     if (this.writeTimer) clearTimeout(this.writeTimer);
     if (this.intervalTimer) clearInterval(this.intervalTimer);
     this.discord.disconnect();
-    await this.daemon.stop();
+    this.daemon.stop();
   }
 }

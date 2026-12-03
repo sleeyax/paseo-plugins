@@ -1,4 +1,3 @@
-import type { PaseoApi } from "@getpaseo/client";
 import type { PluginRpcContract } from "@getpaseo/plugin";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import type { ZodType, input as ZodInput, output as ZodOutput } from "zod";
@@ -9,6 +8,7 @@ import { runCommand } from "./server/command-runner.ts";
 import { createGitHubForge } from "./server/forge/github.ts";
 import { createGitLabForge } from "./server/forge/gitlab.ts";
 import { createPaseoGuideAgents } from "./server/guide-agent/paseo.ts";
+import type { PaseoApi } from "./server/paseo-types.ts";
 import { dataDirectory } from "./server/paths.ts";
 import { ReviewService } from "./server/review-service.ts";
 import { readGhPath, readGlabPath, readGuideAgent } from "./server/settings.ts";

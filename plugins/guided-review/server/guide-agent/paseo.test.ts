@@ -1,6 +1,6 @@
-import type { PaseoAgentPermissionResponse, PaseoApi } from "@getpaseo/client";
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { PaseoAgentPermissionResponse, PaseoApi } from "../paseo-types.ts";
 import { answerPermission, createPaseoGuideAgents, guideMode, parseAgentSetting, readOnlyMode, type PermissionRequest } from "./paseo.ts";
 import { GUIDE_AGENT_LABEL, GuideAgentError } from "./port.ts";
 

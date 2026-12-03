@@ -1,6 +1,5 @@
 import { readdir, readFile, rename, unlink } from "node:fs/promises";
 import path from "node:path";
-import type { PaseoApi } from "@getpaseo/client";
 import type { SessionsPayload } from "../shared/contracts.ts";
 import { lockOwnerRefusal, ownsLock, type LockOwnerRefusal, type ProcessIdentity } from "./lock-owner.ts";
 import { defaultStateDirectory, locksDirectory, sessionsDirectory, workspacesDirectory } from "./paths.ts";
@@ -17,6 +16,7 @@ import {
 } from "../shared/sessions.ts";
 import { runCommand } from "./exec.ts";
 import { messageOf } from "./checkout.ts";
+import type { PaseoApi } from "./paseo-types.ts";
 
 /** How long the adapter is given to close its session and release its lock of its own accord. */
 const STOP_GRACE_MS = 10_000;

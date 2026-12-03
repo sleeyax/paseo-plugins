@@ -1,4 +1,3 @@
-import type { PaseoApi } from "@getpaseo/client";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { type Bundle, formatBundle, type JsonObject, parseBundle } from "../shared/bundle.ts";
@@ -10,6 +9,7 @@ import { createBackupStore } from "./backups.ts";
 import type { RunPaseo } from "./cli.ts";
 import { listInstalled } from "./installed.ts";
 import { createLabelStore } from "./labels.ts";
+import type { PaseoApi } from "./paseo-types.ts";
 import { type PaseoPlan, readPaseoHost } from "./paseo.ts";
 import { dataDirectory, defaultTransferFile, expandHome, settingsRoot } from "./paths.ts";
 import { type HostState, type Operation, type Plan, type PlanOptions, planImport, previewImport, type Step } from "./plan.ts";

@@ -1,6 +1,6 @@
-import type { PaseoApi } from "@getpaseo/client";
 import type { CommandRunner } from "../command-runner.ts";
 import { changeRequestHeadRef } from "../forge/port.ts";
+import type { PaseoApi } from "../paseo-types.ts";
 import { fastForward, fetchMissing, readCheckout, showFile } from "./checkout.ts";
 import type { WorkspacePort } from "./port.ts";
 import { isSameRepository, parseRemoteUrl } from "./remotes.ts";

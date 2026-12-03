@@ -1,8 +1,8 @@
 import { promises as fs } from "node:fs";
-import { createPaseoClient, type PaseoClient } from "@getpaseo/client";
 import { resolveDaemonPassword, resolveDaemonUrl, type Env } from "../shared/daemon-url.ts";
 import type { PresenceSnapshot } from "../shared/presence.ts";
 import { toPresenceSnapshot } from "../shared/snapshot.ts";
+import { PaseoSocket } from "./paseo-socket.ts";
 import { daemonConfigPath, pidFilePath } from "./paths.ts";
 
 /** The daemon routes a `plugin:`-prefixed client id to its own plugin session, and that handshake never completes for a websocket. */
@@ -32,13 +32,18 @@ function stringField(record: Record<string, unknown> | null, key: string): strin
   return typeof value === "string" ? value : null;
 }
 
+function list(value: unknown): readonly unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
 /**
  * The plugin backend's own `paseo` handle only exists inside an RPC call, so a presence that has to
  * be live before anyone opens a panel needs its own connection. The daemon's address and password
  * come from the same places the CLI reads them, and the subprocess inherits the daemon's environment.
  */
 export class DaemonConnection {
-  private client: PaseoClient | null = null;
+  private target: { url: string; password?: string } | null = null;
+  private socket: PaseoSocket | null = null;
   private state: DaemonState = { status: "connecting" };
   private subscribed = false;
   private stopped = false;
@@ -72,30 +77,38 @@ export class DaemonConnection {
       return;
     }
 
-    this.client = createPaseoClient({
-      url: target.url,
-      clientId: DAEMON_CLIENT_ID,
-      password: resolveDaemonPassword(this.env),
-      reconnect: { enabled: true, baseDelayMs: RECONNECT_BASE_MS, maxDelayMs: RECONNECT_MAX_MS },
-    });
-    this.client.workspaces.subscribe(() => this.onUpdate());
-    this.client.agents.subscribe(() => this.onUpdate());
+    this.target = { url: target.url, password: resolveDaemonPassword(this.env) };
     await this.connect();
   }
 
   private async connect(): Promise<void> {
-    if (this.stopped || !this.client) return;
+    if (this.stopped || !this.target) return;
     this.state = { status: "connecting" };
+    this.subscribed = false;
     try {
-      await this.client.connect();
+      const socket = new PaseoSocket({
+        ...this.target,
+        clientId: DAEMON_CLIENT_ID,
+        onUpdate: this.onUpdate,
+        onLost: (error) => this.fail(error),
+      });
+      this.socket = socket;
+      await socket.ready;
+      if (this.socket !== socket) return;
       this.state = { status: "connected" };
-      this.attempt = 0;
-      this.subscribed = false;
       this.onUpdate();
     } catch (error) {
-      this.state = { status: "failed", error: error instanceof Error ? error.message : String(error) };
-      this.scheduleRetry();
+      // A lost socket has already been through `fail`, which keeps one retry scheduled at a time.
+      this.fail(error);
     }
+  }
+
+  private fail(error: unknown): void {
+    this.socket?.close();
+    this.socket = null;
+    if (this.stopped) return;
+    this.state = { status: "failed", error: error instanceof Error ? error.message : String(error) };
+    this.scheduleRetry();
   }
 
   private scheduleRetry(): void {
@@ -117,30 +130,29 @@ export class DaemonConnection {
    * A project list that fails is dropped instead, because failing the snapshot would stall the presence behind a reconnect over data it never reads.
    */
   async snapshot(): Promise<PresenceSnapshot | null> {
-    if (!this.client) return null;
+    const socket = this.socket;
+    if (!socket || this.state.status !== "connected") return null;
+    const subscribe = this.subscribed ? {} : { subscribe: {} };
+    this.subscribed = true;
     try {
-      const subscribe = this.subscribed ? undefined : {};
       const [workspaces, agents, projects] = await Promise.all([
-        this.client.workspaces.list({ page: { limit: WORKSPACE_PAGE_LIMIT }, subscribe }),
-        this.client.agents.list({ scope: "active", page: { limit: AGENT_PAGE_LIMIT }, subscribe }),
-        this.client.projects.list().catch(() => ({ projects: [] })),
+        socket.request("fetch_workspaces_request", { page: { limit: WORKSPACE_PAGE_LIMIT }, ...subscribe }),
+        socket.request("fetch_agents_request", { scope: "active", page: { limit: AGENT_PAGE_LIMIT }, ...subscribe }),
+        socket.request("project.list.request").catch(() => ({ projects: [] })),
       ]);
-      this.subscribed = true;
-      this.state = { status: "connected" };
-      return toPresenceSnapshot(workspaces.entries, agents.entries, projects.projects);
+      this.attempt = 0;
+      return toPresenceSnapshot(list(workspaces.entries), list(agents.entries), list(projects.projects));
     } catch (error) {
-      this.state = { status: "failed", error: error instanceof Error ? error.message : String(error) };
-      this.subscribed = false;
-      this.scheduleRetry();
+      if (this.socket === socket) this.fail(error);
       return null;
     }
   }
 
-  async stop(): Promise<void> {
+  stop(): void {
     this.stopped = true;
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryTimer = null;
-    await this.client?.close().catch(() => undefined);
-    this.client = null;
+    this.socket?.close();
+    this.socket = null;
   }
 }
