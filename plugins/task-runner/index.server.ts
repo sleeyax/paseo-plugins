@@ -13,6 +13,9 @@ import * as contracts from "./shared/contracts.ts";
 import { PLUGIN_ID } from "./shared/identity.ts";
 import { settingsDocument } from "./shared/settings.ts";
 
+/** Mirrors the SDK's unexported `PluginWireInput`, which `server.handle` wants a handler to return. */
+type WireOutput<Value> = Value extends Uint8Array ? Uint8Array : Value;
+
 const OK = { ok: true } as const;
 
 export default function contribute(server: PluginServerContext) {
@@ -38,7 +41,7 @@ export default function contribute(server: PluginServerContext) {
   /** Answers `contract` with `method`, keeping the connection the call came in on. */
   const serve = <Input extends ZodType, Output extends ZodType>(
     contract: PluginRpcContract<Input, Output>,
-    method: (input: ZodOutput<Input>, api: PaseoApi) => Promise<ZodInput<Output>>,
+    method: (input: ZodOutput<Input>, api: PaseoApi) => Promise<WireOutput<ZodInput<Output>>>,
   ) =>
     server.handle(contract, (input, context) => {
       paseo = context.paseo;

@@ -15,7 +15,7 @@ It lists `package.json` scripts, Makefile targets, Nx targets and `.vscode/tasks
 
 Requires:
 
-- Paseo 0.15 or newer
+- Paseo 0.19 or newer
 - A macOS or Linux host
 
 ```sh

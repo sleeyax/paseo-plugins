@@ -142,11 +142,11 @@ importers:
         version: 14.3.2
     devDependencies:
       '@getpaseo/client':
-        specifier: 0.15.0
-        version: 0.15.0
+        specifier: 0.19.0
+        version: 0.19.0
       '@getpaseo/plugin':
-        specifier: 0.15.0
-        version: 0.15.0(@getpaseo/client@0.15.0)(@getpaseo/protocol@0.15.0)(react-native@0.81.5(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.1.0)(supports-color@8.1.1))(react@19.1.0)(typescript@5.9.3)(zod@4.4.3)
+        specifier: 0.19.0
+        version: 0.19.0(@getpaseo/client@0.19.0)(@getpaseo/protocol@0.19.0)(react-native@0.81.5(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.1.0)(supports-color@8.1.1))(react@19.1.0)(typescript@5.9.3)(zod@4.4.3)
       '@tanstack/react-query':
         specifier: ^5.90.11
         version: 5.102.2(react@19.1.0)
@@ -232,11 +232,11 @@ importers:
   plugins/task-runner:
     devDependencies:
       '@getpaseo/client':
-        specifier: 0.15.0
-        version: 0.15.0
+        specifier: 0.19.0
+        version: 0.19.0
       '@getpaseo/plugin':
-        specifier: 0.15.0
-        version: 0.15.0(@getpaseo/client@0.15.0)(@getpaseo/protocol@0.15.0)(react-native@0.81.5(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.1.0)(supports-color@8.1.1))(react@19.1.0)(typescript@5.9.3)(zod@4.4.3)
+        specifier: 0.19.0
+        version: 0.19.0(@getpaseo/client@0.19.0)(@getpaseo/protocol@0.19.0)(react-native@0.81.5(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.1.0)(supports-color@8.1.1))(react@19.1.0)(typescript@5.9.3)(zod@4.4.3)
       '@tanstack/react-query':
         specifier: ^5.90.11
         version: 5.102.2(react@19.1.0)
@@ -443,11 +443,11 @@ packages:
   '@getpaseo/client@0.14.0':
     resolution: {integrity: sha512-TkDBrhQw4koQI3J2Vlo61M7l7EOCk4AQIZ1dr13SVYVEcofwj+I9R/fqXYkC/nuCl85GsJupxkeEPy5hEItznw==}
 
-  '@getpaseo/client@0.15.0':
-    resolution: {integrity: sha512-DlX/ByuoSZ8xZIsn0DU4c2WinYEni07+5/Qr3F7XhSTU3KSCLedUGy9wSHm841P+MdyC0Jqtn91FdhdOnSQhFw==}
-
   '@getpaseo/client@0.16.0':
     resolution: {integrity: sha512-J0ufRdEN33c55UAZF3BEG/d1v4iEBvHknAu4hFT0MXLZwmq17jL56XkOaKB5zBDKONpNU6O5ZSqRv4S0JEEhMg==}
+
+  '@getpaseo/client@0.19.0':
+    resolution: {integrity: sha512-t+Ra3ENzJPjFTBjB11SFkWQhAWRPr7mArX9QMrcgKpbWETsB6a1l0UkcdE3VuU2K74MXBAXQ/axf5lQ3+JVyug==}
 
   '@getpaseo/highlight@0.11.0':
     resolution: {integrity: sha512-K8yeWS+/DKdg1RglJ/rbKkWolzmuY+hxm1KmotQadwpHDhCUIc6ENXwEJiT1SWohBdVxUlKcZvqb4nCQMMU9GQ==}
@@ -476,11 +476,11 @@ packages:
       react-native:
         optional: true
 
-  '@getpaseo/plugin@0.15.0':
-    resolution: {integrity: sha512-GI3kqLUuoPS46PycPUrCPQ7VeHz0I5Ozl62RYiEL0gPLVBbG5YPe0j4PA4tZzF+vKuPf4Gs4pURZHlnYP4ETEg==}
+  '@getpaseo/plugin@0.16.0':
+    resolution: {integrity: sha512-tUpE5llA4KEYvGckdHT4bwslJxvJ2RthR7W6lY9SEc6G6jJCNpkpebqd2pjDo4hztGpaQd/jSBUxKrXSLJqw5A==}
     peerDependencies:
-      '@getpaseo/client': 0.15.0
-      '@getpaseo/protocol': 0.15.0
+      '@getpaseo/client': 0.16.0
+      '@getpaseo/protocol': 0.16.0
       react: '>=19.1.0 <20'
       react-native: '>=0.81.5'
       zod: ^4.4.3
@@ -488,11 +488,11 @@ packages:
       react-native:
         optional: true
 
-  '@getpaseo/plugin@0.16.0':
-    resolution: {integrity: sha512-tUpE5llA4KEYvGckdHT4bwslJxvJ2RthR7W6lY9SEc6G6jJCNpkpebqd2pjDo4hztGpaQd/jSBUxKrXSLJqw5A==}
+  '@getpaseo/plugin@0.19.0':
+    resolution: {integrity: sha512-a9XWNBYv2CJV0qunoEm0oV9/faQc0tp/0j2Eh8+Ph0IlyUx+vH1nNluR8zHY7ic/JrwsldpDkhOG3ADd4PNlDw==}
     peerDependencies:
-      '@getpaseo/client': 0.16.0
-      '@getpaseo/protocol': 0.16.0
+      '@getpaseo/client': 0.19.0
+      '@getpaseo/protocol': 0.19.0
       react: '>=19.1.0 <20'
       react-native: '>=0.81.5'
       zod: ^4.4.3
@@ -506,11 +506,11 @@ packages:
   '@getpaseo/protocol@0.14.0':
     resolution: {integrity: sha512-fF0na1u91sKKgk6R0EKtXQMTJKbqLx8jZ8IuiUcm3jLVOnGruAvPggAQVAzm4MX2mrikesj3immqztHjPNxjTQ==}
 
-  '@getpaseo/protocol@0.15.0':
-    resolution: {integrity: sha512-UqB9eB6h1X5AXeeTdTQsS0CmfG31KgTdxbw5Wrp9nYc7kk0uBqRbVgGx7uqVAzJYjdcDGUiYpQv+649T2POA5w==}
-
   '@getpaseo/protocol@0.16.0':
     resolution: {integrity: sha512-kCfnli5PwqMRSjQ1xCN06Mtf4o+KTjPAxWEfLtSuchJFRR5m3yDkkL2EFqw5PZEcXk4H+dfsySrzkA9PNKUDmw==}
+
+  '@getpaseo/protocol@0.19.0':
+    resolution: {integrity: sha512-C8spiQD5QQeMpuecMfW0D0U8GqQF6QCWCs2gG6+q+ET6RfHOqsPcMyShGNt5suLa93E8wMUT5rM41AY32DX6wg==}
 
   '@getpaseo/relay@0.13.0':
     resolution: {integrity: sha512-Yd/RR+2hStTEtmkutwE21drjVmgz+RnQWyjmoh1++dPysp2oNsrimurnbfN0yoBJ5xXWlyuvn8Sr7CziTpkv7Q==}
@@ -518,11 +518,11 @@ packages:
   '@getpaseo/relay@0.14.0':
     resolution: {integrity: sha512-nLEQ3JkCe7NUWrbQadYVjgiIbVB6g3BMNyGxZrtX42RjsKvJJ+/jjowuSChU26G7AjZ6KY0T5lE+OlYpLlfqHA==}
 
-  '@getpaseo/relay@0.15.0':
-    resolution: {integrity: sha512-VJJ6au8Jjw+U5/PHGEFlr+oj4yBxhCnTXh6zIFaz1MJnYW0gO/II0EaP3A8r5eM+iHRaiEuPRotKDht5sFXeBw==}
-
   '@getpaseo/relay@0.16.0':
     resolution: {integrity: sha512-lzzZXOIJ0KY9j3OQvzwKmSsw4IyBHmJ0gSqfouIg6AeSjgbQjU33ExpFqGnu5NC8iUtV0BP0x+aSnT/g63oSYQ==}
+
+  '@getpaseo/relay@0.19.0':
+    resolution: {integrity: sha512-qNMN3e4oVzgU1bfW6JJV73STw39vPX/RZNSk9IvtS2pxhpbOt95iArm9/9Icatsd7aoRUU36e3SlGTeTlP0Owg==}
 
   '@isaacs/ttlcache@1.4.1':
     resolution: {integrity: sha512-RQgQ4uQ+pLbqXfOmieB91ejmLwvSgv9nLx6sT6sD83s7umBypgg+OIBOBbEUiJXrfpnp9j0mRhYYdzp9uqq3lA==}
@@ -1931,20 +1931,20 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@getpaseo/client@0.15.0':
+  '@getpaseo/client@0.16.0':
     dependencies:
-      '@getpaseo/protocol': 0.15.0
-      '@getpaseo/relay': 0.15.0
+      '@getpaseo/protocol': 0.16.0
+      '@getpaseo/relay': 0.16.0
       ws: 8.21.3
       zod: 4.4.3
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@getpaseo/client@0.16.0':
+  '@getpaseo/client@0.19.0':
     dependencies:
-      '@getpaseo/protocol': 0.16.0
-      '@getpaseo/relay': 0.16.0
+      '@getpaseo/protocol': 0.19.0
+      '@getpaseo/relay': 0.19.0
       ws: 8.21.3
       zod: 4.4.3
     transitivePeerDependencies:
@@ -2001,11 +2001,11 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@getpaseo/plugin@0.15.0(@getpaseo/client@0.15.0)(@getpaseo/protocol@0.15.0)(react-native@0.81.5(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.1.0)(supports-color@8.1.1))(react@19.1.0)(typescript@5.9.3)(zod@4.4.3)':
+  '@getpaseo/plugin@0.16.0(@getpaseo/client@0.16.0)(@getpaseo/protocol@0.16.0)(react-native@0.81.5(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.1.0)(supports-color@8.1.1))(react@19.1.0)(typescript@5.9.3)(zod@4.4.3)':
     dependencies:
       '@agentclientprotocol/sdk': 1.4.0(zod@4.4.3)
-      '@getpaseo/client': 0.15.0
-      '@getpaseo/protocol': 0.15.0
+      '@getpaseo/client': 0.16.0
+      '@getpaseo/protocol': 0.16.0
       i18next: 26.5.12(typescript@5.9.3)
       react: 19.1.0
       use-sync-external-store: 1.7.0(react@19.1.0)
@@ -2015,11 +2015,11 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@getpaseo/plugin@0.16.0(@getpaseo/client@0.16.0)(@getpaseo/protocol@0.16.0)(react-native@0.81.5(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.1.0)(supports-color@8.1.1))(react@19.1.0)(typescript@5.9.3)(zod@4.4.3)':
+  '@getpaseo/plugin@0.19.0(@getpaseo/client@0.19.0)(@getpaseo/protocol@0.19.0)(react-native@0.81.5(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.1.0)(supports-color@8.1.1))(react@19.1.0)(typescript@5.9.3)(zod@4.4.3)':
     dependencies:
       '@agentclientprotocol/sdk': 1.4.0(zod@4.4.3)
-      '@getpaseo/client': 0.16.0
-      '@getpaseo/protocol': 0.16.0
+      '@getpaseo/client': 0.19.0
+      '@getpaseo/protocol': 0.19.0
       i18next: 26.5.12(typescript@5.9.3)
       react: 19.1.0
       use-sync-external-store: 1.7.0(react@19.1.0)
@@ -2039,12 +2039,12 @@ snapshots:
       semver: 7.8.5
       zod: 4.4.3
 
-  '@getpaseo/protocol@0.15.0':
+  '@getpaseo/protocol@0.16.0':
     dependencies:
       semver: 7.8.5
       zod: 4.4.3
 
-  '@getpaseo/protocol@0.16.0':
+  '@getpaseo/protocol@0.19.0':
     dependencies:
       semver: 7.8.5
       zod: 4.4.3
@@ -2073,7 +2073,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@getpaseo/relay@0.15.0':
+  '@getpaseo/relay@0.16.0':
     dependencies:
       '@noble/ciphers': 2.4.0
       '@noble/curves': 2.4.0
@@ -2085,7 +2085,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@getpaseo/relay@0.16.0':
+  '@getpaseo/relay@0.19.0':
     dependencies:
       '@noble/ciphers': 2.4.0
       '@noble/curves': 2.4.0

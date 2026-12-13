@@ -18,8 +18,8 @@ export default function contribute(client: PluginClientContext) {
     icon: PANEL_ICON,
     keywords: ["task", "script", "npm", "make", "nx", "run"],
     context: "workspace",
-    onSelect({ openPanel }) {
-      openPanel(PANEL_ID, { location: "explorer" });
+    onSelect({ workspaceLayout }) {
+      workspaceLayout.open({ panelId: PANEL_ID }, { placement: { type: "explorer" } });
     },
   });
 
@@ -29,12 +29,12 @@ export default function contribute(client: PluginClientContext) {
     icon: "RotateCw",
     keywords: ["task", "script", "rerun", "repeat", "again"],
     context: "workspace",
-    async onSelect({ rpc, workspace, openPanel }) {
+    async onSelect({ rpc, workspace, workspaceLayout }) {
       // The panel shows the rerun's progress, or lets a first task be picked.
       try {
         await rpc(contracts.rerunLastTask, { workspaceId: workspace.id });
       } finally {
-        openPanel(PANEL_ID, { location: "explorer" });
+        workspaceLayout.open({ panelId: PANEL_ID }, { placement: { type: "explorer" } });
       }
     },
   });
