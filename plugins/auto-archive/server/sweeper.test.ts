@@ -16,6 +16,7 @@ function workspace(id: string, idleDays: number, overrides: Partial<WorkspaceSna
     id,
     name: id,
     projectId: "p1",
+    projectKey: "remote:github.com/owner/repo",
     projectDisplayName: "Project",
     projectKind: "git",
     workspaceDirectory: `/worktrees/${id}`,

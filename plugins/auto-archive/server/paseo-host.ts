@@ -19,11 +19,13 @@ const PAGE_LIMIT = 200;
 export function paseoHost(paseo: PaseoApi): Host {
   return {
     async listWorkspaces() {
+      const { projects } = await paseo.projects.list();
+      const keys = new Map(projects.map((project) => [project.projectId, project.projectKey || null]));
       const entries: WorkspaceSnapshot[] = [];
       let cursor: string | undefined;
       do {
         const page = await paseo.workspaces.list({ filter: { includeBackground: true }, page: { limit: PAGE_LIMIT, cursor } });
-        entries.push(...page.entries);
+        entries.push(...page.entries.map((entry) => ({ ...entry, projectKey: keys.get(entry.projectId) ?? null })));
         cursor = page.pageInfo.hasMore ? (page.pageInfo.nextCursor ?? undefined) : undefined;
       } while (cursor);
       return entries;

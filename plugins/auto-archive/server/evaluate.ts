@@ -1,10 +1,11 @@
 import type { PaseoAgent, PaseoWorkspace } from "./paseo-types.ts";
-import type { Settings, WorkspaceKind } from "../shared/settings.ts";
+import { isListed, type Settings, type WorkspaceKind } from "../shared/settings.ts";
 import type { SkipReason, Verdict, WorkspaceSummary } from "../shared/verdicts.ts";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type WorkspaceSnapshot = Pick<
+/** `projectKey` comes from the project list, since the workspace descriptor does not carry it; null when the daemon sends none. */
+export type WorkspaceSnapshot = { projectKey: string | null } & Pick<
   PaseoWorkspace,
   | "id"
   | "name"
@@ -112,7 +113,7 @@ function settingsReason(workspace: WorkspaceSnapshot, settings: Settings): SkipR
   if (!settings.kinds.includes(kindOf(workspace))) return { code: "kind" };
   if (!(settings.statuses as readonly string[]).includes(workspace.status)) return { code: "status", status: workspace.status };
   if (workspace.pinnedAt && settings.skipPinned) return { code: "pinned" };
-  const listed = workspace.projectId in settings.projectFilter.projects;
+  const listed = isListed(settings.projectFilter.projects, workspace);
   if (settings.projectFilter.mode === "exclude" ? listed : !listed) return { code: "project" };
   const optOut = settings.optOutLabel.trim();
   const label = (workspace.labels ?? []).find((name) => (optOut !== "" && name === optOut) ||settings.excludedLabels.includes(name));

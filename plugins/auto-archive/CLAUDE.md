@@ -3,7 +3,7 @@
 Run `paseo plugin reload auto-archive`, then `paseo plugin logs auto-archive`, after every change, yourself.
 The reload is the only compile check of the two bundles.
 
-Read `docs/adr/` before changing how the plugin reaches Paseo, which rules can be turned off, or where the archive list lives.
+Read `docs/adr/` before changing how the plugin reaches Paseo, which rules can be turned off, where the archive list lives, or how the project filter is keyed.
 
 ## Traps
 
