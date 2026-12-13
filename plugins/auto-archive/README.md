@@ -55,6 +55,10 @@ Turning it on does not sweep right away; use **Preview** for that.
 While auto-sweep is on, sidebar rows count down to the sweep that archives a workspace, such as **archives in 2d** or **archives in 12m**, from a few days before.
 Hide the badge from the sidebar's **Show** menu, or set **Warn this many days ahead** to 0.
 
+On Paseo 0.18 or newer, an auto-sweep that archives anything sends one notification naming the workspaces.
+Turn off **Notify** to stop them.
+A **Preview sweep** never notifies.
+
 ### What counts as idle
 
 A workspace is idle since the last time its status changed, you sent it a message, or one of its agents changed.
@@ -92,6 +96,7 @@ Each archived workspace also carries `auto-archive.archivedAt` and `auto-archive
 | Auto-sweep | Off | Archive due workspaces on a timer. |
 | Days idle before archiving | 14 | How long a workspace must be idle. |
 | Check for idle workspaces every (minutes) | 60 | How often auto-sweep runs. |
+| Notify | On | Send a notification when auto-sweep archives workspaces. Paseo 0.18 or newer. |
 | Workspaces swept | Worktrees Paseo created | Also: other worktrees, main checkouts, folders without git. |
 | Status | Done | Also: needs attention, needs input, failed. |
 | Background workspaces | Off | Include workspaces created for helper agents. |

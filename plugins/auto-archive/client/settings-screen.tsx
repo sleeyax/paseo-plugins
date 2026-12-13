@@ -82,6 +82,14 @@ export function createSettingsScreen(store: StateStore) {
             />
             <NumberField label="Days idle before archiving" value={values.idleDays} min={1} onSave={(idleDays) => update({ idleDays })} />
             <NumberField label="Check for idle workspaces every (minutes)" value={values.intervalMinutes} min={5} onSave={(intervalMinutes) => update({ intervalMinutes })} />
+            {state?.canNotify ? (
+              <SettingsSwitch
+                label="Notify"
+                hint="Sends a notification when an auto-sweep archives workspaces."
+                value={values.notify}
+                onValueChange={(notify) => update({ notify })}
+              />
+            ) : null}
           </SettingsCard>
         </SettingsSection>
 
