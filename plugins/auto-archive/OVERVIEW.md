@@ -22,6 +22,7 @@ Nothing is archived until you turn on Auto-sweep or confirm a Preview sweep in t
 
 - Preview sweep lists the workspaces the saved settings would archive, and the others with the reason each one stays. Untick any to keep before archiving.
 - Auto-sweep archives due workspaces on a timer, every 60 minutes by default.
+- On Paseo 0.18 or newer, an auto-sweep that archives anything sends one notification naming the workspaces.
 - Sidebar rows count down to the sweep that archives a workspace, such as "archives in 2d" or "archives in 12m", from a few days before.
 - Pinned workspaces and those with the opt-out label, `keep` by default, are skipped. Command Center items add or remove that label.
 - Settings choose the idle days, which workspace kinds and statuses are swept, more labels to skip, and which projects are swept.
@@ -31,7 +32,7 @@ Nothing is archived until you turn on Auto-sweep or confirm a Preview sweep in t
 
 The plugin runs `git status` and `git rev-list` in the worktrees it checks, without fetching.
 It keeps the list of recent archives in `plugin-data/auto-archive/archived.json` under Paseo's home directory, and by default writes the archive time into each archived workspace's metadata.
-It sends nothing off the host.
+Apart from the notifications Paseo delivers for it, it sends nothing off the host.
 
 It can't see Claude's scheduled tasks (`/loop` and cron wakeups), so pin or label a workspace that only wakes up on a schedule.
 After the daemon restarts, sweeps resume once an app connects to the host or an agent finishes a turn.

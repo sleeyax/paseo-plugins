@@ -98,6 +98,13 @@ describe("Sweeper.autoSweep", () => {
     assert.deepEqual(state.evaluation?.verdicts.map((verdict) => verdict.id), ["new"]);
   });
 
+  it("resolves to the run when it archived something, and to null otherwise", async () => {
+    const { sweeper } = setup([workspace("old", 20), workspace("new", 2)]);
+    const run = await sweeper.autoSweep();
+    assert.deepEqual(run?.archived.map((entry) => entry.id), ["old"]);
+    assert.equal(await sweeper.autoSweep(), null);
+  });
+
   it("leaves the metadata alone when stamping is off", async () => {
     const { host, sweeper } = setup([workspace("old", 20)], { settings: { stampMetadata: false } });
     await sweeper.autoSweep();

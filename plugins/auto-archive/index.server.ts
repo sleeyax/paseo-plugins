@@ -5,6 +5,7 @@ import { checkWorktree } from "./server/git.ts";
 import { createHistoryStore } from "./server/history-store.ts";
 import { type Host, paseoHost } from "./server/paseo-host.ts";
 import { dataDirectory } from "./server/paths.ts";
+import { createSweepAnnouncer, notificationsOf } from "./server/sweep-announcer.ts";
 import { Sweeper } from "./server/sweeper.ts";
 import * as contracts from "./shared/contracts.ts";
 import { PLUGIN_ID } from "./shared/identity.ts";
@@ -29,12 +30,16 @@ export default function contribute(server: PluginServerContext) {
     now: () => Date.now(),
   });
 
+  const notifications = notificationsOf(server);
+  const announce = notifications && createSweepAnnouncer({ notifications, enabled: () => settings?.notify ?? false, log });
+
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((listener) => listener());
   const removeSweeperListener = sweeper.onChange(notify);
 
   const state = (): contracts.HostState => ({
     connected: host !== null,
+    canNotify: notifications !== null,
     schedule: schedule && { nextSweepAt: new Date(schedule.nextAt).toISOString(), intervalMinutes: schedule.intervalMinutes },
     ...sweeper.snapshot(),
   });
@@ -49,11 +54,12 @@ export default function contribute(server: PluginServerContext) {
   let timer: NodeJS.Timeout | null = null;
   let schedule: { intervalMinutes: number; nextAt: number } | null = null;
   const arm = (intervalMinutes: number) => {
-    schedule = { intervalMinutes, nextAt: Date.now() + intervalMinutes * MINUTE_MS };
+    const nextAt = Date.now() + intervalMinutes * MINUTE_MS;
+    schedule = { intervalMinutes, nextAt };
     timer = setTimeout(() => {
       arm(intervalMinutes);
       notify();
-      void sweeper.autoSweep();
+      void sweeper.autoSweep().then((run) => run && announce?.(run, `auto-sweep:${nextAt}`));
     }, intervalMinutes * MINUTE_MS);
   };
   const reschedule = () => {

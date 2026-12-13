@@ -18,6 +18,7 @@ export const settingsSchema = z.object({
   autoSweep: z.boolean().default(false),
   idleDays: count(1).default(14),
   intervalMinutes: count(5).default(60),
+  notify: z.boolean().default(true),
   kinds: z.array(z.enum(WORKSPACE_KINDS)).default(["paseo_worktree"]),
   statuses: z.array(z.enum(WORKSPACE_STATUSES)).default(["done"]),
   includeBackground: z.boolean().default(false),

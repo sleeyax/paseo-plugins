@@ -87,19 +87,21 @@ export class Sweeper {
     });
   }
 
-  /** The timer's sweep: skipped, not queued, when another operation is running. */
-  async autoSweep(): Promise<void> {
+  /** The timer's sweep: skipped, not queued, when another operation is running. Resolves to its archive run, or null when it archived nothing. */
+  async autoSweep(): Promise<RunResult | null> {
     if (this.activity !== "idle") {
       this.deps.log("skipping a scheduled sweep because another sweep is running");
-      return;
+      return null;
     }
+    let run: RunResult | null = null;
     await this.exclusive("archiving", async () => {
       const evaluation = await this.evaluate();
       const due = evaluation.verdicts.filter((verdict) => verdict.kind === "due").map((verdict) => verdict.id);
       if (!due.length) return;
-      await this.archiveNow(due, "auto");
+      run = await this.archiveNow(due, "auto");
       await this.evaluate();
     });
+    return run;
   }
 
   /** Throws synchronously when busy, so an RPC can refuse without waiting for the work it starts. */
@@ -150,7 +152,7 @@ export class Sweeper {
   }
 
   /** Archives what still clears the safety rules on a fresh read; settings are not re-applied, because the user or the evaluation already chose. */
-  private async archiveNow(workspaceIds: readonly string[], source: SweepSource): Promise<void> {
+  private async archiveNow(workspaceIds: readonly string[], source: SweepSource): Promise<RunResult> {
     const { host, settings } = this.requireHostAndSettings();
     const [workspaces, agents] = await Promise.all([host.listWorkspaces(), host.listAgents()]);
     const byId = new Map(workspaces.map((workspace) => [workspace.id, workspace]));
@@ -199,6 +201,7 @@ export class Sweeper {
       await this.deps.history.save(this.history).catch((error: unknown) => this.deps.log(`could not save the history: ${String(error)}`));
     }
     this.notify();
+    return result;
   }
 
   /** A failed stamp only loses the record, so it never stops the archive. */
