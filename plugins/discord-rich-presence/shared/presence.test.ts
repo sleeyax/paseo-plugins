@@ -14,10 +14,13 @@ import {
 const START = 1_700_000_000_000;
 const NOW = START + 60_000;
 
+/** The key defaults to the root path, as for a daemon that sends no projectKey. */
 function workspace(overrides: Partial<WorkspaceActivity> = {}): WorkspaceActivity {
+  const projectRootPath = overrides.projectRootPath ?? "/home/dev/paseo-plugins";
   return {
     id: "wks_main",
-    projectRootPath: "/home/dev/paseo-plugins",
+    projectKey: projectRootPath,
+    projectRootPath,
     projectDisplayName: "paseo-plugins",
     workspaceName: "main",
     status: "done",
@@ -294,4 +297,21 @@ test("stays visible with no workspaces open", () => {
 
 test("counts elapsed time from the moment the plugin started", () => {
   assert.equal(renderActivity(snapshot(), settings(), START, NOW)?.startTimestamp, START);
+});
+
+test("a level set under the project key hides the project wherever its checkout lives", () => {
+  const elsewhere = snapshot({
+    workspaces: [workspace({ projectKey: "remote:github.com/acme/client", projectRootPath: "/srv/checkouts/client" })],
+  });
+  const hidden = settings({
+    projectDetailLevels: { "remote:github.com/acme/client": { displayName: "client", level: "hidden" } },
+  });
+  assert.equal(renderActivity(elsewhere, hidden, START, NOW)?.details, ANONYMOUS_DETAILS);
+});
+
+test("a level version 1 kept under the root path still applies", () => {
+  const keyed = snapshot({
+    workspaces: [workspace({ projectKey: "remote:github.com/acme/paseo-plugins" })],
+  });
+  assert.equal(renderActivity(keyed, hiding("/home/dev/paseo-plugins"), START, NOW)?.details, ANONYMOUS_DETAILS);
 });

@@ -5,6 +5,7 @@ The reload is the only compile check of the two bundles, so run it yourself rath
 If the plugin's log stays on `Stopping plugin`, the reload waits on a lingering `plugin-process.js` that is still connected to the daemon port, so kill it.
 
 The server holds its own websocket to the daemon in `server/daemon.ts`; `docs/adr/0001-own-daemon-connection.md` says why.
+Read `docs/adr/0002-project-levels-are-keyed-by-project-key.md` before changing how per-project levels are keyed.
 
 New UI is built from the tokens in `client/theme.ts` and the controls in `client/ui.tsx`, which mirror Paseo's own controls in `packages/app/src/components/ui`.
 `client/preview.tsx` uses Discord's colours on purpose, because it shows what Discord will show.

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_SETTINGS, MANAGED_APPLICATION_ID, type PresenceSnapshot } from "./presence.ts";
+import { DEFAULT_SETTINGS, MANAGED_APPLICATION_ID, type PresenceSnapshot, type Project } from "./presence.ts";
 import {
   coerceApplicationId,
   knownProjects,
   settingsDocument,
   withProjectDetailLevel,
+  withProjectKeys,
 } from "./settings.ts";
 
 test("a host that never saved reads as the defaults", () => {
@@ -39,33 +40,66 @@ test("rejects anything that is not a snowflake", () => {
   assert.equal(coerceApplicationId(1234567890123456789), null);
 });
 
+const CLIENT = { key: "remote:github.com/acme/client", rootPath: "/work/client", displayName: "client" };
+
 test("setting a level and going back to the default round-trips", () => {
-  const project = { rootPath: "/work/client", displayName: "client" };
-  const hidden = withProjectDetailLevel(DEFAULT_SETTINGS, project, "hidden");
-  assert.deepEqual(hidden.projectDetailLevels, { "/work/client": { displayName: "client", level: "hidden" } });
-  assert.deepEqual(withProjectDetailLevel(hidden, project, null).projectDetailLevels, {});
+  const hidden = withProjectDetailLevel(DEFAULT_SETTINGS, CLIENT, "hidden");
+  assert.deepEqual(hidden.projectDetailLevels, { [CLIENT.key]: { displayName: "client", level: "hidden" } });
+  assert.deepEqual(withProjectDetailLevel(hidden, CLIENT, null).projectDetailLevels, {});
 });
 
 test("setting a level twice replaces it rather than stacking it", () => {
-  const project = { rootPath: "/work/client", displayName: "client" };
-  const once = withProjectDetailLevel(DEFAULT_SETTINGS, project, "hidden");
-  const twice = withProjectDetailLevel(once, project, "projects");
-  assert.deepEqual(twice.projectDetailLevels, { "/work/client": { displayName: "client", level: "projects" } });
+  const once = withProjectDetailLevel(DEFAULT_SETTINGS, CLIENT, "hidden");
+  const twice = withProjectDetailLevel(once, CLIENT, "projects");
+  assert.deepEqual(twice.projectDetailLevels, { [CLIENT.key]: { displayName: "client", level: "projects" } });
+});
+
+/** Left behind, the version 1 entry would keep applying after the user went back to the default. */
+test("setting a level drops the entry version 1 kept under the root path", () => {
+  const legacy = { ...DEFAULT_SETTINGS, projectDetailLevels: { "/work/client": { displayName: "client", level: "hidden" as const } } };
+  assert.deepEqual(withProjectDetailLevel(legacy, CLIENT, null).projectDetailLevels, {});
+  assert.deepEqual(withProjectDetailLevel(legacy, CLIENT, "projects").projectDetailLevels, {
+    [CLIENT.key]: { displayName: "client", level: "projects" },
+  });
+});
+
+test("moves a level kept under a known project's root path to its key", () => {
+  const levels = {
+    "/work/client": { displayName: "client", level: "hidden" as const },
+    "/work/gone": { displayName: "gone", level: "projects" as const },
+  };
+  assert.deepEqual(withProjectKeys(levels, [CLIENT]), {
+    [CLIENT.key]: { displayName: "client", level: "hidden" },
+    "/work/gone": { displayName: "gone", level: "projects" },
+  });
+});
+
+test("keeps the level already under the key when both exist", () => {
+  const levels = {
+    "/work/client": { displayName: "client", level: "hidden" as const },
+    [CLIENT.key]: { displayName: "client", level: "detailed" as const },
+  };
+  assert.deepEqual(withProjectKeys(levels, [CLIENT]), { [CLIENT.key]: { displayName: "client", level: "detailed" } });
+});
+
+test("returns the same levels when nothing moves", () => {
+  const levels = { [CLIENT.key]: { displayName: "client", level: "hidden" as const } };
+  assert.equal(withProjectKeys(levels, [CLIENT]), levels);
+  const local = { "/work/scratch": { displayName: "scratch", level: "hidden" as const } };
+  assert.equal(withProjectKeys(local, [{ key: "/work/scratch", rootPath: "/work/scratch", displayName: "scratch" }]), local);
 });
 
 test("a project set to the level the default already has keeps its own entry", () => {
-  const project = { rootPath: "/work/client", displayName: "client" };
+  const project = CLIENT;
   const settings = withProjectDetailLevel(DEFAULT_SETTINGS, project, "detailed");
   assert.equal(Object.keys(settings.projectDetailLevels).length, 1);
 });
 
-function snapshotOf(
-  workspaces: { rootPath: string; displayName: string }[],
-  projects: { rootPath: string; displayName: string }[],
-): PresenceSnapshot {
+function snapshotOf(workspaces: Project[], projects: Project[]): PresenceSnapshot {
   return {
     workspaces: workspaces.map((project, index) => ({
       id: `ws_${index}`,
+      projectKey: project.key,
       projectRootPath: project.rootPath,
       projectDisplayName: project.displayName,
       workspaceName: "main",
@@ -78,51 +112,42 @@ function snapshotOf(
   };
 }
 
+const project = (name: string, displayName = name): Project => ({ key: `remote:github.com/acme/${name}`, rootPath: `/work/${name}`, displayName });
+
 test("lists a registered project with no workspace open, sorted by name", () => {
-  const snapshot = snapshotOf(
-    [{ rootPath: "/work/zeta", displayName: "zeta" }],
-    [
-      { rootPath: "/work/zeta", displayName: "zeta" },
-      { rootPath: "/work/alpha", displayName: "alpha" },
-    ],
-  );
+  const snapshot = snapshotOf([project("zeta")], [project("zeta"), project("alpha")]);
   assert.deepEqual(knownProjects(DEFAULT_SETTINGS.projectDetailLevels, snapshot), [
-    { rootPath: "/work/alpha", displayName: "alpha", level: null },
-    { rootPath: "/work/zeta", displayName: "zeta", level: null },
+    { ...project("alpha"), level: null },
+    { ...project("zeta"), level: null },
   ]);
 });
 
 test("carries the saved level onto the project the daemon reports", () => {
-  const project = { rootPath: "/work/client", displayName: "client" };
-  const settings = withProjectDetailLevel(DEFAULT_SETTINGS, project, "hidden");
-  assert.deepEqual(knownProjects(settings.projectDetailLevels, snapshotOf([], [project])), [{ ...project, level: "hidden" }]);
+  const settings = withProjectDetailLevel(DEFAULT_SETTINGS, CLIENT, "hidden");
+  assert.deepEqual(knownProjects(settings.projectDetailLevels, snapshotOf([], [CLIENT])), [{ ...CLIENT, level: "hidden" }]);
+});
+
+test("carries a level version 1 kept under the root path onto the project, once", () => {
+  const levels = { "/work/client": { displayName: "client", level: "hidden" as const } };
+  assert.deepEqual(knownProjects(levels, snapshotOf([CLIENT], [CLIENT])), [{ ...CLIENT, level: "hidden" }]);
 });
 
 /** A level the user can no longer see is a level the user can no longer undo. */
 test("keeps a project the daemon has forgotten but the settings still name", () => {
-  const settings = withProjectDetailLevel(
-    DEFAULT_SETTINGS,
-    { rootPath: "/work/gone", displayName: "gone" },
-    "hidden",
-  );
+  const settings = withProjectDetailLevel(DEFAULT_SETTINGS, project("gone"), "hidden");
   assert.deepEqual(knownProjects(settings.projectDetailLevels, snapshotOf([], [])), [
-    { rootPath: "/work/gone", displayName: "gone", level: "hidden" },
+    { key: project("gone").key, rootPath: null, displayName: "gone", level: "hidden" },
   ]);
 });
 
 test("prefers the daemon's name over the one saved with the level", () => {
-  const settings = withProjectDetailLevel(
-    DEFAULT_SETTINGS,
-    { rootPath: "/work/client", displayName: "client" },
-    "projects",
-  );
-  const snapshot = snapshotOf([], [{ rootPath: "/work/client", displayName: "Acme" }]);
+  const settings = withProjectDetailLevel(DEFAULT_SETTINGS, CLIENT, "projects");
+  const snapshot = snapshotOf([], [{ ...CLIENT, displayName: "Acme" }]);
   assert.deepEqual(knownProjects(settings.projectDetailLevels, snapshot), [
-    { rootPath: "/work/client", displayName: "Acme", level: "projects" },
+    { ...CLIENT, displayName: "Acme", level: "projects" },
   ]);
 });
 
 test("lists a project only once when a workspace and the daemon both name it", () => {
-  const project = { rootPath: "/work/client", displayName: "client" };
-  assert.equal(knownProjects(DEFAULT_SETTINGS.projectDetailLevels, snapshotOf([project], [project])).length, 1);
+  assert.equal(knownProjects(DEFAULT_SETTINGS.projectDetailLevels, snapshotOf([CLIENT], [CLIENT])).length, 1);
 });

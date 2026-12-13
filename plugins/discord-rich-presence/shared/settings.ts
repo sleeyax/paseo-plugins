@@ -19,7 +19,9 @@ const DetailLevelSchema = z.enum(["detailed", "projects", "hidden"]);
 export const settingsDocument = defineSettings({
   id: "settings",
   scope: "host",
-  version: 1,
+  version: 2,
+  // Version 1 keyed `projectDetailLevels` by root path. `migrate` gets no project list to look keys up in, so those entries stay: `levelSetOn` still reads them, and the settings screen moves them with `withProjectKeys`.
+  migrate: (values) => values,
   schema: z.object({
     enabled: z.boolean().default(DEFAULT_SETTINGS.enabled),
     applicationId: z.string().regex(APPLICATION_ID).nullable().default(DEFAULT_SETTINGS.applicationId),
@@ -37,18 +39,32 @@ export function coerceApplicationId(raw: unknown): string | null {
   return APPLICATION_ID.test(trimmed) ? trimmed : null;
 }
 
-/** A null level drops the entry, so the project goes back to following the default. */
+/** A null level drops the entry, so the project goes back to following the default. Either way the entry version 1 kept under its root path goes, or it would still apply. */
 export function withProjectDetailLevel(
   settings: PresenceSettings,
-  project: Project,
+  project: Pick<KnownProject, "key" | "rootPath" | "displayName">,
   level: DetailLevel | null,
 ): PresenceSettings {
-  const { [project.rootPath]: _previous, ...others } = settings.projectDetailLevels;
+  const others = { ...settings.projectDetailLevels };
+  delete others[project.key];
+  if (project.rootPath !== null) delete others[project.rootPath];
   return {
     ...settings,
     projectDetailLevels:
-      level === null ? others : { ...others, [project.rootPath]: { displayName: project.displayName, level } },
+      level === null ? others : { ...others, [project.key]: { displayName: project.displayName, level } },
   };
+}
+
+/** The levels with every entry still under a known project's root path moved to its key; the same object when nothing moves. */
+export function withProjectKeys(levels: ProjectDetailLevels, projects: readonly Project[]): ProjectDetailLevels {
+  let moved: ProjectDetailLevels | null = null;
+  for (const project of projects) {
+    if (project.key === project.rootPath || !Object.hasOwn(levels, project.rootPath)) continue;
+    moved ??= { ...levels };
+    moved[project.key] ??= levels[project.rootPath]!;
+    delete moved[project.rootPath];
+  }
+  return moved ?? levels;
 }
 
 /**
@@ -60,20 +76,21 @@ export function knownProjects(
   levels: ProjectDetailLevels,
   snapshot: PresenceSnapshot,
 ): KnownProject[] {
-  const saved = Object.entries(levels);
-  const names = new Map<string, string>();
-  for (const [rootPath, project] of saved) names.set(rootPath, project.displayName);
-  for (const workspace of snapshot.workspaces) {
-    names.set(workspace.projectRootPath, workspace.projectDisplayName);
-  }
-  for (const project of snapshot.projects) names.set(project.rootPath, project.displayName);
+  const registered: Project[] = [
+    ...snapshot.workspaces.map((workspace) => ({
+      key: workspace.projectKey,
+      rootPath: workspace.projectRootPath,
+      displayName: workspace.projectDisplayName,
+    })),
+    ...snapshot.projects,
+  ];
+  const saved = Object.entries(withProjectKeys(levels, registered));
+  const rows = new Map<string, { rootPath: string | null; displayName: string }>();
+  for (const [key, project] of saved) rows.set(key, { rootPath: null, displayName: project.displayName });
+  for (const project of registered) rows.set(project.key, { rootPath: project.rootPath, displayName: project.displayName });
 
-  const savedLevels = new Map(saved.map(([rootPath, project]) => [rootPath, project.level] as const));
-  return [...names]
-    .map(([rootPath, displayName]) => ({
-      rootPath,
-      displayName,
-      level: savedLevels.get(rootPath) ?? null,
-    }))
+  const savedLevels = new Map(saved.map(([key, project]) => [key, project.level] as const));
+  return [...rows]
+    .map(([key, row]) => ({ key, ...row, level: savedLevels.get(key) ?? null }))
     .sort((left, right) => left.displayName.localeCompare(right.displayName));
 }
