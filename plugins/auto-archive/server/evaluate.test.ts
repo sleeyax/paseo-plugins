@@ -21,6 +21,7 @@ function workspace(overrides: Partial<WorkspaceSnapshot> = {}): WorkspaceSnapsho
     id: "w1",
     name: "feature",
     projectId: "p1",
+    projectKey: "remote:github.com/owner/repo",
     projectDisplayName: "Project",
     projectKind: "git",
     workspaceDirectory: "/worktrees/feature",
@@ -167,6 +168,13 @@ describe("project filter", () => {
     assert.equal(verdict(workspace(), [agent()], settings({ projectFilter: { mode: "exclude", projects: listed } })).kind, "skipped");
     assert.equal(verdict(workspace(), [agent()], settings({ projectFilter: { mode: "only", projects: listed } })).kind, "due");
     assert.equal(verdict(workspace(), [agent()], settings({ projectFilter: { mode: "only", projects: {} } })).kind, "skipped");
+  });
+
+  it("matches a project by its projectKey, so a filter copied from another host still applies", () => {
+    const listed = { "remote:github.com/owner/repo": "repo" };
+    const elsewhere = workspace({ projectId: "prj_other_host" });
+    assert.equal(verdict(elsewhere, [agent()], settings({ projectFilter: { mode: "exclude", projects: listed } })).kind, "skipped");
+    assert.equal(verdict(elsewhere, [agent()], settings({ projectFilter: { mode: "only", projects: listed } })).kind, "due");
   });
 });
 

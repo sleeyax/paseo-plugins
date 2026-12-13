@@ -25,7 +25,7 @@ export const settingsSchema = z.object({
   projectFilter: z
     .object({
       mode: z.enum(PROJECT_FILTER_MODES),
-      /** Keyed by project ID; the name is kept so a project the daemon has since forgotten can still be unticked. */
+      /** Keyed by `filterKeyOf`; the name is kept so a project the daemon has since forgotten can still be unticked. */
       projects: z.record(z.string(), z.string()),
     })
     .default({ mode: "exclude", projects: {} }),
@@ -42,11 +42,38 @@ export type Settings = z.output<typeof settingsSchema>;
 export const settingsDocument = defineSettings({
   id: "settings",
   scope: "host",
-  version: 1,
+  version: 2,
   schema: settingsSchema,
+  // Version 1 keyed the project filter by project ID. `migrate` gets no Paseo API to list projects with, so those entries stay: `isListed` still matches them, and the settings screen moves them with `withProjectKeys`.
+  migrate: (values) => values,
 });
 
 export const DEFAULT_SETTINGS: Settings = settingsSchema.parse({});
+
+export type ProjectIdentity = { projectId: string; projectKey?: string | null };
+
+/** A project ID differs on every host, so the filter stores the projectKey, which a project with a git remote shares across hosts; daemons that send no projectKey fall back to the ID. */
+export function filterKeyOf(project: ProjectIdentity): string {
+  return project.projectKey || project.projectId;
+}
+
+/** Whether the filter lists the project, under its key or under the project ID a version 1 document stored. */
+export function isListed(projects: Readonly<Record<string, string>>, project: ProjectIdentity): boolean {
+  return Object.hasOwn(projects, filterKeyOf(project)) || Object.hasOwn(projects, project.projectId);
+}
+
+/** The filter with every entry still keyed by a known project's ID moved to its key; the same object when nothing moves. */
+export function withProjectKeys(projects: Record<string, string>, known: readonly ProjectIdentity[]): Record<string, string> {
+  let moved: Record<string, string> | null = null;
+  for (const project of known) {
+    const key = filterKeyOf(project);
+    if (key === project.projectId || !Object.hasOwn(projects, project.projectId)) continue;
+    moved ??= { ...projects };
+    moved[key] ??= projects[project.projectId]!;
+    delete moved[project.projectId];
+  }
+  return moved ?? projects;
+}
 
 /** Trimmed, without empties or duplicates, so a stray comma or space never names a label. */
 export function parseLabelList(text: string): string[] {

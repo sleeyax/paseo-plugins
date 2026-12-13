@@ -98,7 +98,7 @@ Each archived workspace also carries `auto-archive.archivedAt` and `auto-archive
 | Skip pinned workspaces | On | Never archive a pinned workspace. |
 | Opt-out label | `keep` | Never archive a workspace with this label. |
 | Also skip these labels | None | More labels that keep a workspace. |
-| Projects swept | All | Sweep all projects except the ticked ones, or only the ticked ones. |
+| Projects swept | All | Sweep all projects except the ticked ones, or only the ticked ones. A ticked project with a git remote stays ticked when the settings are copied to another host. |
 | Check git on every git workspace | Off | Also skip other git workspaces with uncommitted or unpushed work. |
 | Warn this many days ahead | 3 | When the sidebar badge appears. |
 | Stamp archived workspaces | On | Write the archive time into the workspace's metadata. |

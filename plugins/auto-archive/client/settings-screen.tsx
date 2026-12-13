@@ -1,17 +1,20 @@
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { usePaseo, useSettings } from "@getpaseo/plugin/client";
 import { SettingsAction, SettingsCard, SettingsRow, SettingsSection, SettingsSelect, SettingsSwitch } from "@getpaseo/plugin/client/ui";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import type { HostState } from "../shared/contracts.ts";
 import { formatDays } from "../shared/verdicts.ts";
 import {
+  filterKeyOf,
   parseLabelList,
+  type ProjectIdentity,
   type ProjectFilterMode,
   type Settings,
   settingsDocument,
   type WorkspaceKind,
   type WorkspaceStatus,
+  withProjectKeys,
 } from "../shared/settings.ts";
 import { autoSweepHint } from "./auto-sweep-hint.ts";
 import { useCountdownTick } from "./countdown-tick.ts";
@@ -216,13 +219,13 @@ function sweepHint(state: HostState | null): string {
 
 function ProjectFilter({ values, update }: { values: Settings; update: (patch: Partial<Settings>) => void }) {
   const paseo = usePaseo();
-  const [known, setKnown] = useState<ReadonlyArray<{ id: string; name: string }>>([]);
+  const [known, setKnown] = useState<ReadonlyArray<ProjectIdentity & { name: string }> | null>(null);
   useEffect(() => {
     let cancelled = false;
     paseo.projects
       .list()
       .then((result) => {
-        if (!cancelled) setKnown(result.projects.map((project) => ({ id: project.projectId, name: project.projectDisplayName })));
+        if (!cancelled) setKnown(result.projects.map((project) => ({ ...project, name: project.projectDisplayName })));
       })
       .catch(() => {});
     return () => {
@@ -230,14 +233,23 @@ function ProjectFilter({ values, update }: { values: Settings; update: (patch: P
     };
   }, [paseo]);
 
-  const { mode, projects } = values.projectFilter;
+  const { mode } = values.projectFilter;
+  // The rewrite `settingsDocument.migrate` leaves to this screen.
+  const projects = useMemo(
+    () => (known ? withProjectKeys(values.projectFilter.projects, known) : values.projectFilter.projects),
+    [known, values.projectFilter.projects],
+  );
+  useEffect(() => {
+    if (projects !== values.projectFilter.projects) update({ projectFilter: { mode, projects } });
+  }, [projects]);
+
   const names = new Map(Object.entries(projects));
-  for (const project of known) names.set(project.id, project.name);
+  for (const project of known ?? []) names.set(filterKeyOf(project), project.name);
   const rows = [...names].sort(([, left], [, right]) => left.localeCompare(right));
 
-  const setTicked = (id: string, name: string, ticked: boolean) => {
-    const { [id]: _removed, ...rest } = projects;
-    update({ projectFilter: { mode, projects: ticked ? { ...rest, [id]: name } : rest } });
+  const setTicked = (key: string, name: string, ticked: boolean) => {
+    const { [key]: _removed, ...rest } = projects;
+    update({ projectFilter: { mode, projects: ticked ? { ...rest, [key]: name } : rest } });
   };
 
   return (
@@ -248,8 +260,8 @@ function ProjectFilter({ values, update }: { values: Settings; update: (patch: P
         options={PROJECT_MODES}
         onValueChange={(next) => update({ projectFilter: { mode: next, projects } })}
       />
-      {rows.map(([id, name]) => (
-        <SettingsSwitch key={id} label={name} value={id in projects} onValueChange={(ticked) => setTicked(id, name, ticked)} />
+      {rows.map(([key, name]) => (
+        <SettingsSwitch key={key} label={name} value={key in projects} onValueChange={(ticked) => setTicked(key, name, ticked)} />
       ))}
     </SettingsCard>
   );
