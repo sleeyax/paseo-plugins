@@ -80,7 +80,7 @@ To use your own instead:
 
 1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications). Its name becomes the bold title of your presence.
 2. Copy its **Application ID** from **General Information**.
-3. Under **Rich Presence → Art Assets**, upload the six images from [`assets/`](./assets). Keep their file names as the asset keys.
+3. Under **Rich Presence → Art Assets**, upload `paseo.png`, `running.png`, `needs_input.png`, `attention.png`, `failed.png` and `idle.png` from [`assets/`](./assets). Keep their file names as the asset keys.
 4. In the panel, open **Advanced**, paste the Application ID, and select **Save**.
 
 Discord can take a few minutes to process new artwork.
@@ -121,5 +121,5 @@ Design decisions are in [docs/adr](docs/adr).
 
 ## License and attributions
 
-The images in `assets/` are derived from the Apache-2.0 artwork in [getpaseo/paseo](https://github.com/getpaseo/paseo/tree/main/packages/app/assets/images).
+The presence images in `assets/` are derived from the Apache-2.0 artwork in [getpaseo/paseo](https://github.com/getpaseo/paseo/tree/main/packages/app/assets/images).
 That licence grants no right to Paseo's name or trademarks.
