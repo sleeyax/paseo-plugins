@@ -14,6 +14,9 @@ import { ReviewService } from "./server/review-service.ts";
 import { readGhPath, readGlabPath, readGuideAgent } from "./server/settings.ts";
 import { createPaseoWorkspaces } from "./server/workspaces/paseo.ts";
 
+/** Mirrors the SDK's unexported `PluginWireInput`, which `server.handle` wants a handler to return. */
+type WireOutput<Value> = Value extends Uint8Array ? Uint8Array : Value;
+
 export default function contribute(server: PluginServerContext) {
   const settings = server.registerSettings(settingsDocument);
 
@@ -46,7 +49,7 @@ export default function contribute(server: PluginServerContext) {
   /** Answers `contract` with `method`, keeping the connection the call came in on. */
   const serve = <Input extends ZodType, Output extends ZodType>(
     contract: PluginRpcContract<Input, Output>,
-    method: (input: ZodOutput<Input>) => Promise<ZodInput<Output>>,
+    method: (input: ZodOutput<Input>) => Promise<WireOutput<ZodInput<Output>>>,
   ) =>
     server.handle(contract, (input, context) => {
       connected(context);

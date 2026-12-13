@@ -19,7 +19,7 @@ The reload is the only compile check of the two bundles the daemon builds, so do
 - Paseo cuts a plugin RPC off after 30 seconds without stopping its handler.
   Anything that can take longer (reading a PR, cloning, creating a workspace, a guide agent's turn) runs as a background job the client polls.
 - `paseo` arrives only on a handler's context; `index.server.ts` keeps the first one for jobs and hooks that outlive their RPC.
-- `client.openPanel` throws until the app has the workspace cached, which a new workspace reaches a moment later: open panels through `openPanelWhenReady` in `client/open-panel.ts`.
+- `workspaceLayout(workspaceId).open` throws until the app has the workspace cached, which a new workspace reaches a moment later: open panels through `openPanelWhenReady` in `client/open-panel.ts`.
 - Import `@getpaseo/highlight` only on the server: its index pulls in every grammar.
   The client gets syntax tokens and colours over RPC.
 

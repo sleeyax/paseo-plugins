@@ -162,7 +162,9 @@ function toggled(set: ReadonlySet<string>, id: string): Set<string> {
 
 function reportRun(toast: ReturnType<typeof useToast>, run: RunResult): void {
   const parts = [`Archived ${run.archived.length} ${run.archived.length === 1 ? "workspace" : "workspaces"}.`];
+  const kept = run.archived.filter((entry) => entry.directoryLeftBehind);
+  if (kept.length) parts.push(`Paseo kept the files of ${kept.map((entry) => `${entry.name} at ${entry.directoryLeftBehind!.path}`).join(", ")}.`);
   if (run.skipped.length) parts.push(`Kept ${run.skipped.length} that changed: ${run.skipped.map((entry) => `${entry.name} (${describeReason(entry.reason)})`).join(", ")}.`);
   if (run.failed.length) parts.push(`${run.failed.length} failed: ${run.failed[0]!.error}`);
-  toast.show(parts.join(" "), { variant: run.failed.length ? "error" : run.skipped.length ? "warning" : "success", durationMs: 5_000 });
+  toast.show(parts.join(" "), { variant: run.failed.length ? "error" : run.skipped.length || kept.length ? "warning" : "success", durationMs: 5_000 });
 }

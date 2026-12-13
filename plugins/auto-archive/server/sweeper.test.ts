@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { DirectoryLeftBehind } from "../shared/contracts.ts";
 import type { HistoryEntry } from "../shared/history.ts";
 import { DEFAULT_SETTINGS, type Settings } from "../shared/settings.ts";
 import { type AgentSnapshot, DAY_MS, type GitState, type WorkspaceSnapshot } from "./evaluate.ts";
@@ -39,6 +40,7 @@ class FakeHost implements Host {
   archived: string[] = [];
   stamps: Array<{ id: string; patch: MetadataPatch }> = [];
   failArchive = new Set<string>();
+  leaveBehind = new Map<string, DirectoryLeftBehind>();
 
   constructor(workspaces: WorkspaceSnapshot[]) {
     this.workspaces = workspaces;
@@ -56,6 +58,7 @@ class FakeHost implements Host {
   async archive(id: string) {
     if (this.failArchive.has(id)) throw new Error("refused");
     this.archived.push(id);
+    return { directoryLeftBehind: this.leaveBehind.get(id) ?? null };
   }
 }
 
@@ -150,6 +153,21 @@ describe("Sweeper.archive", () => {
     await sweeper.archive(["a"], "manual");
     assert.deepEqual(sweeper.snapshot().lastRun?.failed.map((entry) => entry.error), ["refused"]);
     assert.deepEqual(saved, []);
+  });
+
+  it("reports a worktree directory the daemon kept", async () => {
+    const { host, sweeper, logs } = setup([workspace("a", 20), workspace("b", 20)]);
+    host.leaveBehind.set("a", { path: "/worktrees/a", reason: "uncommitted changes" });
+    await sweeper.archive(["a", "b"], "manual");
+    assert.deepEqual(host.archived, ["a", "b"]);
+    assert.deepEqual(
+      sweeper.snapshot().lastRun?.archived.map((entry) => [entry.id, entry.directoryLeftBehind]),
+      [
+        ["a", { path: "/worktrees/a", reason: "uncommitted changes" }],
+        ["b", null],
+      ],
+    );
+    assert.ok(logs.some((line) => line.includes("/worktrees/a") && line.includes("uncommitted changes")));
   });
 
   it("keeps only the configured number of history entries, newest first", async () => {

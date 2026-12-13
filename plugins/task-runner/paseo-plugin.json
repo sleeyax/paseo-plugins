@@ -7,5 +7,5 @@
     "docs/screenshots/output.png",
     "docs/screenshots/running.png"
   ],
-  "requirements": { "paseo": ">=0.15.0" }
+  "requirements": { "paseo": ">=0.19.0" }
 }
