@@ -15,7 +15,7 @@ export const PASEO_CATEGORY_INFO: Record<PaseoCategory, { name: string; hint: st
   agents: { name: "Agent restarts", hint: "Resume on startup, the resume prompt, and idle runtime cleanup." },
   "metadata-generation": { name: "Metadata generation", hint: "Its providers and instructions." },
   "system-prompt": { name: "Appended system prompt", hint: null },
-  daemon: { name: "Daemon switches", hint: "Auto-archive after merge, terminal agent hooks, MCP in agents, browser tools and usage tracking." },
+  daemon: { name: "Daemon switches", hint: "Auto-archive after merge, terminal agent hooks, agent tools and each tool group, and usage tracking." },
 };
 
 export type ConfigSettingCategory = "agents" | "metadata-generation" | "system-prompt" | "daemon";
@@ -25,8 +25,35 @@ export const CONFIG_SETTINGS: Record<ConfigSettingCategory, readonly string[]> =
   agents: ["resumeOnStartup", "resumePrompt", "idleRuntimeCleanup"],
   "metadata-generation": ["metadataGeneration.providers", "metadataGeneration.instructions"],
   "system-prompt": ["appendSystemPrompt"],
-  daemon: ["autoArchiveAfterMerge", "enableTerminalAgentHooks", "mcp.injectIntoAgents", "browserTools.enabled", "usage.enabled"],
+  daemon: [
+    "autoArchiveAfterMerge",
+    "enableTerminalAgentHooks",
+    "tools.enabled",
+    "tools.groups.orchestration",
+    "tools.groups.schedules",
+    "tools.groups.changeRequests",
+    "tools.groups.browser",
+    "usage.enabled",
+  ],
 };
+
+/** Daemon config paths Paseo 0.19.0 renamed, which exports and backups from before it still carry. */
+const RENAMED_CONFIG_SETTINGS: Readonly<Record<string, string>> = {
+  "mcp.injectIntoAgents": "tools.enabled",
+  "browserTools.enabled": "tools.groups.browser",
+};
+
+/** Moves each renamed daemon setting to its current path; one already at its current path wins. */
+export function withCurrentConfigPaths(values: PaseoValues): PaseoValues {
+  const daemon = values.daemon;
+  if (!daemon) return values;
+  const entries = Object.entries(daemon).flatMap(([key, value]) => {
+    const current = RENAMED_CONFIG_SETTINGS[key];
+    if (current === undefined) return [[key, value] as const];
+    return Object.hasOwn(daemon, current) ? [] : [[current, value] as const];
+  });
+  return { ...values, daemon: Object.fromEntries(entries) };
+}
 
 export function isConfigSettingCategory(category: PaseoCategory): category is ConfigSettingCategory {
   return Object.hasOwn(CONFIG_SETTINGS, category);

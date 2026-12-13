@@ -7,7 +7,7 @@ Backups let you undo an import.
 
 Requires:
 
-- Paseo 0.16 or newer
+- Paseo 0.19 or newer
 - The `paseo` CLI on the daemon's `PATH`, to reload plugins after an import and to record where each plugin was installed from
 
 ```sh

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { JsonObject } from "../shared/bundle.ts";
+import { BUNDLE_FORMAT, type JsonObject, parseBundle } from "../shared/bundle.ts";
 import type { Label, PaseoValues } from "../shared/paseo.ts";
 import { exportPaseo, type PaseoHost, planPaseo, previewPaseo, readPaseoHost } from "./paseo.ts";
 
@@ -14,13 +14,21 @@ describe("readPaseoHost", () => {
     const read = host({
       agentProfiles: [{ id: "p1", name: "Planner", provider: "claude" }],
       providers: { claude: { enabled: true, command: ["/opt/claude"], env: { API_KEY: "secret" }, order: 1 } },
+      tools: { enabled: false, groups: { orchestration: true, schedules: false, changeRequests: true, browser: false } },
       mcp: { enabled: true, injectIntoAgents: false },
+      browserTools: { enabled: false },
       appendSystemPrompt: "Be brief.",
       listen: "127.0.0.1:6767",
     });
     assert.deepEqual(read.values["agent-profiles"], { p1: { id: "p1", name: "Planner", provider: "claude" } });
     assert.deepEqual(read.values.providers, { claude: { enabled: true, order: 1 } });
-    assert.deepEqual(read.values.daemon, { "mcp.injectIntoAgents": false });
+    assert.deepEqual(read.values.daemon, {
+      "tools.enabled": false,
+      "tools.groups.orchestration": true,
+      "tools.groups.schedules": false,
+      "tools.groups.changeRequests": true,
+      "tools.groups.browser": false,
+    });
     assert.deepEqual(read.values["system-prompt"], { appendSystemPrompt: "Be brief." });
   });
 
@@ -117,15 +125,28 @@ describe("providers", () => {
 });
 
 describe("single settings", () => {
-  const target = host({ mcp: { injectIntoAgents: true }, autoArchiveAfterMerge: false });
+  const target = host({ tools: { enabled: true, groups: { schedules: true } }, autoArchiveAfterMerge: false });
 
   it("are patched at their path, never removed, and only the ones Settings Transfer knows", () => {
-    const imported = { daemon: { "mcp.injectIntoAgents": false, autoArchiveAfterMerge: false, "daemon.listen": "0.0.0.0:1" } };
-    assert.deepEqual(changes(imported, host({ mcp: { injectIntoAgents: true }, autoArchiveAfterMerge: false, usage: { enabled: true } }), "replace"), [["daemon", "mcp.injectIntoAgents", "changed"]]);
-    assert.deepEqual(planPaseo(imported, target, "exact", null).patch, { mcp: { injectIntoAgents: false } });
+    const imported = { daemon: { "tools.enabled": false, "tools.groups.schedules": false, autoArchiveAfterMerge: false, "daemon.listen": "0.0.0.0:1" } };
+    assert.deepEqual(changes(imported, host({ tools: { enabled: true, groups: { schedules: true } }, autoArchiveAfterMerge: false, usage: { enabled: true } }), "replace"), [
+      ["daemon", "tools.enabled", "changed"],
+      ["daemon", "tools.groups.schedules", "changed"],
+    ]);
+    assert.deepEqual(planPaseo(imported, target, "exact", null).patch, { tools: { enabled: false, groups: { schedules: false } } });
   });
 
   it("change nothing when Paseo is not selected", () => {
-    assert.deepEqual(planPaseo({ daemon: { "mcp.injectIntoAgents": false } }, target, "merge", null), { patch: null, labels: null });
+    assert.deepEqual(planPaseo({ daemon: { "tools.enabled": false } }, target, "merge", null), { patch: null, labels: null });
+  });
+
+  it("show an export from before Paseo 0.19 turning tools off, under their current paths", () => {
+    const parsed = parseBundle(JSON.stringify({ format: BUNDLE_FORMAT, formatVersion: 2, kind: "export", createdAt: "", plugins: {}, paseo: { daemon: { "mcp.injectIntoAgents": false, "browserTools.enabled": true } } }));
+    assert.ok("bundle" in parsed);
+    const on = host({ tools: { enabled: true, groups: { browser: true } } });
+    assert.deepEqual(previewPaseo(parsed.bundle.paseo, on, "merge")?.documents[0]?.changes, [
+      { key: "tools.enabled", label: "Daemon switches › tools.enabled", change: "changed", current: "true", imported: "false" },
+    ]);
+    assert.deepEqual(planPaseo(parsed.bundle.paseo, on, "exact", null).patch, { tools: { enabled: false } });
   });
 });

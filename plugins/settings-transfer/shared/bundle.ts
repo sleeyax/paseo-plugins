@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LABEL_COLORS, normalizeLabelName, PASEO_CATEGORIES } from "./paseo.ts";
+import { LABEL_COLORS, normalizeLabelName, PASEO_CATEGORIES, withCurrentConfigPaths } from "./paseo.ts";
 
 /** Paseo's own rules for these IDs, enforced here because both become path segments under `plugin-settings/`. */
 export const PLUGIN_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
@@ -41,7 +41,8 @@ const paseoSchema = z
       if (!normalizeLabelName(name)) context.addIssue({ code: "custom", path: ["labels", name], message: "A label needs a name." });
       if (!(LABEL_COLORS as readonly unknown[]).includes(color)) context.addIssue({ code: "custom", path: ["labels", name], message: `Not a label colour: ${JSON.stringify(color)}` });
     }
-  });
+  })
+  .transform(withCurrentConfigPaths);
 
 export const bundleSchema = z.object({
   format: z.literal(BUNDLE_FORMAT),
