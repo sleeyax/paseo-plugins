@@ -14,7 +14,7 @@ import {
 const START = 1_700_000_000_000;
 const NOW = START + 60_000;
 
-/** The key defaults to the root path, as the daemon gives a project without a git remote. */
+/** The key defaults to the root path, as for a daemon that sends no projectKey. */
 function workspace(overrides: Partial<WorkspaceActivity> = {}): WorkspaceActivity {
   const projectRootPath = overrides.projectRootPath ?? "/home/dev/paseo-plugins";
   return {

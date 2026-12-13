@@ -2,7 +2,7 @@
 
 Per-project detail levels are stored under the project's `projectKey`, such as `remote:github.com/owner/repo`, which the daemon's project list returns and which is the same on every host for a project with a git remote.
 Version 1 stored them under the project's root path, so on a host where the checkout lives elsewhere a hidden project matched nothing and its name showed on Discord.
-A project without a remote gets its local path as its key, and a daemon that sends no key falls back to the root path, neither worse than before.
+A project without a remote gets a key scoped to its host, `host:<server ID>:<path>`, and a daemon that sends no key falls back to the root path; neither carries to another host, which is no worse than before.
 
 Version 1 documents cannot be rewritten when they are read: `migrate` receives nothing but the stored values and runs before the server's own connection is up, and the server's settings handle can read but not write.
 So `migrate` only raises the version, a project's level is looked up under its key and then under its root path, and the settings screen, which has the project list and can save, moves root-path entries to their keys when it opens.
