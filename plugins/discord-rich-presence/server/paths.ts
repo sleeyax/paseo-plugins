@@ -15,3 +15,7 @@ export function pidFilePath(env: Env = process.env): string {
 export function daemonConfigPath(env: Env = process.env): string {
   return path.join(paseoHomeDir(env), "config.json");
 }
+
+export function localCredentialPath(env: Env = process.env): string {
+  return path.join(paseoHomeDir(env), "local-credential");
+}

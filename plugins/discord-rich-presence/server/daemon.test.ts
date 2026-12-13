@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { DaemonConnection } from "./daemon.ts";
 import { FakeDaemon } from "./fake-daemon.ts";
@@ -7,6 +10,27 @@ let daemon: FakeDaemon;
 let connection: DaemonConnection;
 let updates: number;
 let failing: Set<string>;
+let address: string;
+let homes: string[];
+
+const TOKEN = "a".repeat(40) + "_-9";
+
+async function paseoHome(files: { listen?: string; credential?: string }): Promise<string> {
+  const home = await mkdtemp(path.join(tmpdir(), "discord-rich-presence-"));
+  homes.push(home);
+  if (files.listen) await writeFile(path.join(home, "paseo.pid"), JSON.stringify({ pid: 1, listen: files.listen }));
+  if (files.credential !== undefined) await writeFile(path.join(home, "local-credential"), files.credential);
+  return home;
+}
+
+function connectWith(env: Record<string, string>): void {
+  connection.stop();
+  connection = new DaemonConnection({ env, onUpdate: () => (updates += 1) });
+}
+
+function hellos(): unknown[] {
+  return daemon.received.filter((envelope) => envelope.type === "hello").map((hello) => hello.auth);
+}
 
 async function until(condition: () => boolean): Promise<void> {
   for (let waited = 0; !condition(); waited += 20) {
@@ -24,6 +48,7 @@ const ANSWERS: Record<string, Record<string, unknown>> = {
 beforeEach(async () => {
   updates = 0;
   failing = new Set();
+  homes = [];
   daemon = new FakeDaemon();
   daemon.onEnvelope = (envelope) => {
     if (envelope.type === "hello") return daemon.acceptHello();
@@ -32,15 +57,17 @@ beforeEach(async () => {
     if (failing.has(type)) daemon.sendMessage("rpc_error", { requestId, error: `${type} failed` });
     else daemon.sendMessage("answer", { requestId, ...ANSWERS[type] });
   };
+  address = await daemon.listen();
   connection = new DaemonConnection({
-    env: { PASEO_HOST: await daemon.listen(), PASEO_HOME: "/nonexistent" },
+    env: { PASEO_HOST: address, PASEO_HOME: "/nonexistent" },
     onUpdate: () => (updates += 1),
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   connection.stop();
   daemon.stop();
+  await Promise.all(homes.map((home) => rm(home, { recursive: true, force: true })));
 });
 
 test("has no snapshot before it is connected", async () => {
@@ -109,4 +136,53 @@ test("stops while it is still connecting", async () => {
   await started;
   await new Promise((resolve) => setTimeout(resolve, 1_300));
   assert.equal(daemon.connections, 1);
+});
+
+test("signs in with the local credential of the daemon in the pid file", async () => {
+  connectWith({ PASEO_HOME: await paseoHome({ listen: address, credential: `${TOKEN}\n` }), PASEO_PASSWORD: "hunter2" });
+  await connection.start();
+  assert.deepEqual(hellos(), [{ kind: "localCredential", token: TOKEN }]);
+});
+
+test("matches the pid file's address however either side writes it", async () => {
+  const port = address.split(":")[1];
+  const home = await paseoHome({ listen: `0.0.0.0:${port}`, credential: TOKEN });
+  connectWith({ PASEO_HOST: `tcp://127.0.0.1:${port}`, PASEO_HOME: home });
+  await connection.start();
+  assert.deepEqual(hellos(), [{ kind: "localCredential", token: TOKEN }]);
+});
+
+test("keeps the local credential from a daemon other than the one in the pid file", async () => {
+  const home = await paseoHome({ listen: "127.0.0.1:1", credential: TOKEN });
+  connectWith({ PASEO_HOST: address, PASEO_HOME: home, PASEO_PASSWORD: "hunter2" });
+  await connection.start();
+  assert.deepEqual(hellos(), [{ kind: "password", password: "hunter2" }]);
+});
+
+test("falls back to the password without a valid local credential", async () => {
+  for (const credential of [undefined, "", "a".repeat(42), `${TOKEN}=`, `${TOKEN}\n${TOKEN}`]) {
+    connectWith({ PASEO_HOME: await paseoHome({ listen: address, credential }), PASEO_PASSWORD: "hunter2" });
+    await connection.start();
+  }
+  assert.deepEqual(hellos(), Array(5).fill({ kind: "password", password: "hunter2" }));
+});
+
+test("sends no credential when it has neither", async () => {
+  connectWith({ PASEO_HOME: await paseoHome({ listen: address }) });
+  await connection.start();
+  assert.deepEqual(hellos(), [undefined]);
+});
+
+test("reads the local credential again for each connection", async () => {
+  const home = await paseoHome({ listen: address, credential: TOKEN });
+  connectWith({ PASEO_HOME: home });
+  await connection.start();
+  const renewed = "b".repeat(43);
+  await writeFile(path.join(home, "local-credential"), renewed);
+  daemon.dropClient();
+  await until(() => daemon.connections === 2 && connection.currentState().status === "connected");
+  assert.deepEqual(hellos(), [
+    { kind: "localCredential", token: TOKEN },
+    { kind: "localCredential", token: renewed },
+  ]);
 });

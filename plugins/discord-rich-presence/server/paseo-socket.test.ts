@@ -39,14 +39,14 @@ afterEach(() => {
 
 test("is ready once the daemon accepts the hello", async () => {
   daemon.onEnvelope = () => daemon.acceptHello();
-  await open({ password: "not a token" }).ready;
+  await open({ auth: { kind: "password", password: "not a token" } }).ready;
   const hello = daemon.received[0]!;
   assert.equal(hello.type, "hello");
   assert.equal(hello.clientId, "test");
   assert.deepEqual(hello.auth, { kind: "password", password: "not a token" });
 });
 
-test("sends no credential without a password", async () => {
+test("sends no credential without one", async () => {
   daemon.onEnvelope = () => daemon.acceptHello();
   await open().ready;
   assert.equal("auth" in daemon.received[0]!, false);
