@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/sleeyax/paseo-plugins/compare/guided-review-v0.4.1...guided-review-v0.5.0) (2026-12-13)
+
+
+### Features
+
+* adopt Paseo 0.18.1–0.20.2 (workspace layout, tools settings, kept worktrees, swipes, mailto links) ([b4d12b8](https://github.com/sleeyax/paseo-plugins/commit/b4d12b80465e44bc756294d5a5c7191ac5ef10bb))
+* **guided-review:** open mailto links through Paseo ([d2edd6e](https://github.com/sleeyax/paseo-plugins/commit/d2edd6e0be4a0cabc56423047b5f43c4d7b3fabe)), closes [#215](https://github.com/sleeyax/paseo-plugins/issues/215)
+* open guided-review and task-runner panels through the workspace layout ([a97bdef](https://github.com/sleeyax/paseo-plugins/commit/a97bdefe56d090017232edd6e2754211a83f1b9e)), closes [#212](https://github.com/sleeyax/paseo-plugins/issues/212)
+
+
+### Bug Fixes
+
+* **guided-review:** keep sideways swipes inside code blocks and tables ([54f5f82](https://github.com/sleeyax/paseo-plugins/commit/54f5f82d5a69192ac29e338e616ac33f6b040f4f)), closes [#212](https://github.com/sleeyax/paseo-plugins/issues/212)
+
 ## [0.4.1](https://github.com/sleeyax/paseo-plugins/compare/guided-review-v0.4.0...guided-review-v0.4.1) (2026-12-03)
 
 

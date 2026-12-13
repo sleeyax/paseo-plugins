@@ -1,11 +1,11 @@
 {
-  "plugins/catppuccin-theme": "0.2.2",
+  "plugins/catppuccin-theme": "0.2.3",
   "plugins/claude-tty": "0.7.1",
-  "plugins/discord-rich-presence": "0.4.1",
-  "plugins/guided-review": "0.4.1",
-  "plugins/task-runner": "1.0.2",
+  "plugins/discord-rich-presence": "0.5.0",
+  "plugins/guided-review": "0.5.0",
+  "plugins/task-runner": "1.1.0",
   "plugins/quick-commands": "0.1.0",
-  "plugins/auto-archive": "0.2.1",
-  "plugins/settings-transfer": "0.2.1",
+  "plugins/auto-archive": "0.3.0",
+  "plugins/settings-transfer": "0.3.0",
   "apps/claude-tty-acp": "0.7.1"
 }

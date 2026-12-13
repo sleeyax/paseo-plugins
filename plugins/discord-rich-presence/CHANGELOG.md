@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/sleeyax/paseo-plugins/compare/discord-rich-presence-v0.4.1...discord-rich-presence-v0.5.0) (2026-12-13)
+
+
+### Features
+
+* **discord-rich-presence:** key per-project detail levels by projectKey ([#221](https://github.com/sleeyax/paseo-plugins/issues/221)) ([c714c8a](https://github.com/sleeyax/paseo-plugins/commit/c714c8a67c3662a266c1618eb7494ba2c859aee1))
+* **discord-rich-presence:** sign in with the daemon's local credential ([#217](https://github.com/sleeyax/paseo-plugins/issues/217)) ([78c5dbe](https://github.com/sleeyax/paseo-plugins/commit/78c5dbe5c3e977d86b0a36a145388ea8d22ecc0e))
+
 ## [0.4.1](https://github.com/sleeyax/paseo-plugins/compare/discord-rich-presence-v0.4.0...discord-rich-presence-v0.4.1) (2026-12-03)
 
 

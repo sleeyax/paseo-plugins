@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/sleeyax/paseo-plugins/compare/settings-transfer-v0.2.1...settings-transfer-v0.3.0) (2026-12-13)
+
+
+### Features
+
+* adopt Paseo 0.18.1–0.20.2 (workspace layout, tools settings, kept worktrees, swipes, mailto links) ([b4d12b8](https://github.com/sleeyax/paseo-plugins/commit/b4d12b80465e44bc756294d5a5c7191ac5ef10bb))
+* **settings-transfer:** transfer Paseo's agent tools settings ([9dd8489](https://github.com/sleeyax/paseo-plugins/commit/9dd8489381fd6ab0b803dcd167f04ebeccab57d1)), closes [#212](https://github.com/sleeyax/paseo-plugins/issues/212)
+
 ## [0.2.1](https://github.com/sleeyax/paseo-plugins/compare/settings-transfer-v0.2.0...settings-transfer-v0.2.1) (2026-12-03)
 
 

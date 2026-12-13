@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/sleeyax/paseo-plugins/compare/task-runner-v1.0.2...task-runner-v1.1.0) (2026-12-13)
+
+
+### Features
+
+* adopt Paseo 0.18.1–0.20.2 (workspace layout, tools settings, kept worktrees, swipes, mailto links) ([b4d12b8](https://github.com/sleeyax/paseo-plugins/commit/b4d12b80465e44bc756294d5a5c7191ac5ef10bb))
+* open guided-review and task-runner panels through the workspace layout ([a97bdef](https://github.com/sleeyax/paseo-plugins/commit/a97bdefe56d090017232edd6e2754211a83f1b9e)), closes [#212](https://github.com/sleeyax/paseo-plugins/issues/212)
+
 ## [1.0.2](https://github.com/sleeyax/paseo-plugins/compare/task-runner-v1.0.1...task-runner-v1.0.2) (2026-12-03)
 
 
