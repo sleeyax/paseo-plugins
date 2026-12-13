@@ -157,9 +157,9 @@ export class DaemonConnection {
   /**
    * Lists rather than accumulating the update stream: the presence only needs a handful of fields,
    * and a list call keeps a missed or replayed event from drifting the counts.
-   * The project list is the settings surface's, not the presence's: a project with no workspace
-   * open still has to be listed so a detail level can be set on it.
-   * A project list that fails is dropped instead, because failing the snapshot would stall the presence behind a reconnect over data it never reads.
+   * The project list gives each workspace the `projectKey` its detail level is looked up by, and
+   * lists a project with no workspace open so a detail level can be set on it.
+   * A project list that fails fails the snapshot: without the keys, a hidden project would show.
    */
   async snapshot(): Promise<PresenceSnapshot | null> {
     const socket = this.socket;
@@ -170,7 +170,7 @@ export class DaemonConnection {
       const [workspaces, agents, projects] = await Promise.all([
         socket.request("fetch_workspaces_request", { page: { limit: WORKSPACE_PAGE_LIMIT }, ...subscribe }),
         socket.request("fetch_agents_request", { scope: "active", page: { limit: AGENT_PAGE_LIMIT }, ...subscribe }),
-        socket.request("project.list.request").catch(() => ({ projects: [] })),
+        socket.request("project.list.request"),
       ]);
       this.attempt = 0;
       return toPresenceSnapshot(list(workspaces.entries), list(agents.entries), list(projects.projects));

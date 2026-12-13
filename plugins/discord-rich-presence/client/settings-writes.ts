@@ -1,5 +1,6 @@
 import { settingsRpc } from "@getpaseo/plugin";
 import type { PluginCommandCapabilities, PluginWorkspaceCommandContext } from "@getpaseo/plugin/client";
+import * as contracts from "../shared/contracts.ts";
 import type { DetailLevel, PresenceSettings } from "../shared/presence.ts";
 import { settingsDocument, withProjectDetailLevel } from "../shared/settings.ts";
 
@@ -21,11 +22,15 @@ export async function updateSettings(
   throw new Error("The Discord presence settings kept changing under this save. Try again.");
 }
 
-export function setProjectLevel(
+/** The workspace carries no `projectKey`, so it comes from the server's project list; the root path still matches on this host when that fails. */
+export async function setProjectLevel(
   rpc: PluginCommandCapabilities["rpc"],
   workspace: PluginWorkspaceCommandContext["workspace"],
   level: DetailLevel | null,
 ): Promise<void> {
-  const project = { rootPath: workspace.projectRootPath, displayName: workspace.projectDisplayName };
+  const rootPath = workspace.projectRootPath;
+  const status = await rpc(contracts.getStatus, {}).catch(() => null);
+  const key = status?.projects.find((project) => project.rootPath === rootPath)?.key ?? rootPath;
+  const project = { key, rootPath, displayName: workspace.projectDisplayName };
   return updateSettings(rpc, (settings) => withProjectDetailLevel(settings, project, level));
 }

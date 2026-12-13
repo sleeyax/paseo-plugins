@@ -4,6 +4,8 @@ export type WorkspaceStatus = "needs_input" | "failed" | "running" | "attention"
 
 export type WorkspaceActivity = {
   id: string;
+  /** The project's `projectKey`, or its root path when the project list does not give one. */
+  projectKey: string;
   projectRootPath: string;
   projectDisplayName: string;
   workspaceName: string;
@@ -26,15 +28,19 @@ export type AgentActivity = {
 };
 
 export type Project = {
+  /** The daemon's `projectKey`, the same on every host for a project with a git remote; the root path when the daemon sends none. */
+  key: string;
   rootPath: string;
   displayName: string;
 };
 
-/** Per-project level overrides, keyed by root path. */
+/** Per-project level overrides, keyed by `Project.key`. Version 1 keyed them by root path, and `levelSetOn` still reads those. */
 export type ProjectDetailLevels = Record<string, { displayName: string; level: DetailLevel }>;
 
 /** A project the settings surface can assign a level to. */
-export type KnownProject = Project & {
+export type KnownProject = Omit<Project, "rootPath"> & {
+  /** null for a project the daemon has forgotten, which only the saved settings still name. */
+  rootPath: string | null;
   /** null when the project follows the default level. */
   level: DetailLevel | null;
 };
@@ -103,15 +109,20 @@ export const DEFAULT_SETTINGS: PresenceSettings = {
   projectDetailLevels: {},
 };
 
-/** The level set on a project, or null when it follows the default. */
-export function levelSetOn(settings: PresenceSettings, projectRootPath: string): DetailLevel | null {
-  return Object.hasOwn(settings.projectDetailLevels, projectRootPath)
-    ? settings.projectDetailLevels[projectRootPath]!.level
-    : null;
+/** The level set on a project, under its key or under the root path a version 1 document stored, or null when it follows the default. */
+export function levelSetOn(
+  settings: PresenceSettings,
+  project: Pick<Project, "key" | "rootPath">,
+): DetailLevel | null {
+  for (const key of [project.key, project.rootPath]) {
+    if (Object.hasOwn(settings.projectDetailLevels, key)) return settings.projectDetailLevels[key]!.level;
+  }
+  return null;
 }
 
-export function detailLevelFor(settings: PresenceSettings, projectRootPath: string): DetailLevel {
-  return levelSetOn(settings, projectRootPath) ?? settings.defaultDetailLevel;
+export function detailLevelFor(settings: PresenceSettings, workspace: WorkspaceActivity): DetailLevel {
+  const project = { key: workspace.projectKey, rootPath: workspace.projectRootPath };
+  return levelSetOn(settings, project) ?? settings.defaultDetailLevel;
 }
 
 function isLive(status: WorkspaceStatus): boolean {
@@ -153,13 +164,13 @@ function pickActive(
   const ranked = rankWorkspaces(workspaces, now);
   const first = ranked[0];
   if (!first) return null;
-  const level = detailLevelFor(settings, first.projectRootPath);
+  const level = detailLevelFor(settings, first);
   if (level !== "hidden") {
     return activeAt(first, now) >= now - STALE_AFTER_MS ? { workspace: first, level } : null;
   }
   for (const workspace of ranked) {
     if (!isLive(workspace.status)) continue;
-    const fallback = detailLevelFor(settings, workspace.projectRootPath);
+    const fallback = detailLevelFor(settings, workspace);
     if (fallback !== "hidden") return { workspace, level: fallback };
   }
   return null;

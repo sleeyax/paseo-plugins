@@ -91,7 +91,7 @@ Discord can take a few minutes to process new artwork.
 | --- | --- | --- |
 | Show my activity on Discord | On | Turns the presence on or off. Turning it off removes it from your profile at once. |
 | All projects | Detailed | The detail level every project follows. |
-| A project's level | Default | Overrides the detail level for that project. |
+| A project's level | Default | Overrides the detail level for that project. A project with a git remote keeps its level when the settings are copied to another host. |
 | Application ID | The shared Paseo application | The Discord application your presence appears under. |
 
 ## Troubleshooting

@@ -1,7 +1,7 @@
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { useRpc, useSettings } from "@getpaseo/plugin/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, TextInput, View } from "react-native";
 import * as contracts from "../shared/contracts.ts";
 import type { PresenceStatusPayload } from "../shared/contracts.ts";
@@ -13,7 +13,7 @@ import {
   MANAGED_APPLICATION_ID,
   type PresenceSettings,
 } from "../shared/presence.ts";
-import { coerceApplicationId, settingsDocument, withProjectDetailLevel } from "../shared/settings.ts";
+import { coerceApplicationId, settingsDocument, withProjectDetailLevel, withProjectKeys } from "../shared/settings.ts";
 import { DiscordPreview } from "./preview.tsx";
 import {
   MAX_CONTENT_WIDTH,
@@ -144,7 +144,7 @@ function ProjectLevelRow({
     <Row
       palette={palette}
       title={project.displayName}
-      hint={project.rootPath}
+      hint={project.rootPath ?? project.key}
       dimmed={effective === "hidden"}
       divided
       trailing={
@@ -223,6 +223,17 @@ export function DiscordPresenceScreen({ theme, layout }: PluginScreenProps) {
     () => (status && settings ? connectionOf(status, settings) : null),
     [status, settings],
   );
+
+  // The rewrite `settingsDocument.migrate` leaves to this screen.
+  useEffect(() => {
+    if (!status || !settings || stored.status !== "ready" || stored.saving) return;
+    const registered = status.projects.flatMap(({ key, rootPath, displayName }) =>
+      rootPath === null ? [] : [{ key, rootPath, displayName }],
+    );
+    const projectDetailLevels = withProjectKeys(settings.projectDetailLevels, registered);
+    if (projectDetailLevels === settings.projectDetailLevels) return;
+    void stored.save({ ...settings, projectDetailLevels }, stored.revision);
+  }, [status, settings]);
 
   if (stored.status === "error" || stored.status === "invalid") {
     return (
@@ -345,7 +356,7 @@ export function DiscordPresenceScreen({ theme, layout }: PluginScreenProps) {
           ) : (
             status.projects.map((project) => (
               <ProjectLevelRow
-                key={project.rootPath}
+                key={project.key}
                 palette={palette}
                 project={project}
                 defaultLevel={settings.defaultDetailLevel}

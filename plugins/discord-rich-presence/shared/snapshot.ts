@@ -24,14 +24,24 @@ function coerceStatus(raw: unknown): WorkspaceStatus {
   return WORKSPACE_STATUSES.includes(raw as WorkspaceStatus) ? (raw as WorkspaceStatus) : "done";
 }
 
+function nonEmptyString(raw: unknown): string | null {
+  return typeof raw === "string" && raw.length > 0 ? raw : null;
+}
+
 /**
  * The daemon's answers reach us as untyped JSON, so every field is checked here rather than trusted.
+ * A workspace descriptor carries no `projectKey`, so it comes from the project list, keyed by project ID.
  */
-export function toWorkspaceActivity(entry: unknown): WorkspaceActivity | null {
+export function toWorkspaceActivity(
+  entry: unknown,
+  projectKeys: ReadonlyMap<string, string> = new Map(),
+): WorkspaceActivity | null {
   const workspace = entry as Record<string, unknown> | null;
   if (!workspace || typeof workspace.projectRootPath !== "string") return null;
+  const projectId = nonEmptyString(workspace.projectId);
   return {
     id: typeof workspace.id === "string" ? workspace.id : "",
+    projectKey: (projectId && projectKeys.get(projectId)) || workspace.projectRootPath,
     projectRootPath: workspace.projectRootPath,
     projectDisplayName:
       typeof workspace.projectDisplayName === "string" && workspace.projectDisplayName.length > 0
@@ -68,6 +78,7 @@ export function toProjects(entries: readonly unknown[]): Project[] {
     const project = entry as Record<string, unknown> | null;
     if (!project || typeof project.projectRootPath !== "string") continue;
     projects.push({
+      key: nonEmptyString(project.projectKey) ?? project.projectRootPath,
       rootPath: project.projectRootPath,
       displayName:
         typeof project.projectDisplayName === "string" && project.projectDisplayName.length > 0
@@ -83,9 +94,16 @@ export function toPresenceSnapshot(
   agentEntries: readonly unknown[],
   projectEntries: readonly unknown[],
 ): PresenceSnapshot {
+  const projectKeys = new Map<string, string>();
+  for (const entry of projectEntries) {
+    const project = entry as Record<string, unknown> | null;
+    const projectId = nonEmptyString(project?.projectId);
+    const projectKey = nonEmptyString(project?.projectKey);
+    if (projectId && projectKey) projectKeys.set(projectId, projectKey);
+  }
   const workspaces: WorkspaceActivity[] = [];
   for (const entry of workspaceEntries) {
-    const workspace = toWorkspaceActivity(entry);
+    const workspace = toWorkspaceActivity(entry, projectKeys);
     if (workspace) workspaces.push(workspace);
   }
   return {

@@ -40,9 +40,11 @@ async function until(condition: () => boolean): Promise<void> {
 }
 
 const ANSWERS: Record<string, Record<string, unknown>> = {
-  fetch_workspaces_request: { entries: [{ id: "w", projectRootPath: "/p", name: "main", status: "running" }] },
+  fetch_workspaces_request: { entries: [{ id: "w", projectId: "prj_p", projectRootPath: "/p", name: "main", status: "running" }] },
   fetch_agents_request: { entries: [{ agent: { workspaceId: "w", status: "running" } }] },
-  "project.list.request": { projects: [{ projectRootPath: "/p", projectDisplayName: "P" }] },
+  "project.list.request": {
+    projects: [{ projectId: "prj_p", projectKey: "remote:github.com/owner/p", projectRootPath: "/p", projectDisplayName: "P" }],
+  },
 };
 
 beforeEach(async () => {
@@ -82,6 +84,7 @@ test("reads the workspaces, agents and projects", async () => {
   assert.equal(snapshot?.workspaces[0]?.status, "running");
   assert.equal(snapshot?.agents[0]?.running, true);
   assert.equal(snapshot?.projects[0]?.displayName, "P");
+  assert.equal(snapshot?.workspaces[0]?.projectKey, "remote:github.com/owner/p");
 });
 
 test("subscribes with the first list of a connection only", async () => {
@@ -92,12 +95,10 @@ test("subscribes with the first list of a connection only", async () => {
   assert.deepEqual(subscribed, [true, false]);
 });
 
-test("keeps the snapshot when only the project list fails", async () => {
+test("has no snapshot when the project list fails, since a hidden project could show without its key", async () => {
   failing.add("project.list.request");
   await connection.start();
-  const snapshot = await connection.snapshot();
-  assert.deepEqual(snapshot?.projects, []);
-  assert.equal(snapshot?.workspaces.length, 1);
+  assert.equal(await connection.snapshot(), null);
 });
 
 test("connects and subscribes again after the daemon goes away", async () => {

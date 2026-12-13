@@ -22,6 +22,7 @@ test("reads the fields the presence needs off a live workspace payload", () => {
   const workspace = toWorkspaceActivity(workspaceEntries[0]);
   assert.deepEqual(workspace, {
     id: "wks_8862cf1b6651af1a",
+    projectKey: "/home/dev/todo-app",
     projectRootPath: "/home/dev/todo-app",
     projectDisplayName: "todo-app",
     workspaceName: "Build POC",
@@ -69,13 +70,24 @@ test("lists a registered project that has no workspace open", () => {
   assert.equal(projects.length, 4);
   assert.deepEqual(
     projects.filter((project) => !workspaceEntries.some((entry) => (entry as { projectRootPath?: string }).projectRootPath === project.rootPath)),
-    [{ rootPath: "/home/dev/scratch", displayName: "scratch" }],
+    [{ key: "prj_3d5c9e0b74a2f118", rootPath: "/home/dev/scratch", displayName: "scratch" }],
   );
+});
+
+test("gives each workspace the projectKey the project list reports for its project", () => {
+  const projects = [{ projectId: "prj_1affeee258225ac1", projectKey: "remote:github.com/dev/todo-app", projectRootPath: "/home/dev/todo-app" }];
+  const snapshot = toPresenceSnapshot(workspaceEntries, [], projects);
+  assert.equal(snapshot.workspaces.find((workspace) => workspace.id === "wks_8862cf1b6651af1a")?.projectKey, "remote:github.com/dev/todo-app");
+});
+
+test("keys a workspace by its root path when the project list does not know its project", () => {
+  const snapshot = toPresenceSnapshot([{ projectId: "prj_new", projectRootPath: "/home/dev/new" }], [], []);
+  assert.equal(snapshot.workspaces[0]?.projectKey, "/home/dev/new");
 });
 
 test("falls back to the root path when a registered project has no display name", () => {
   assert.deepEqual(toProjects([{ projectRootPath: "/home/dev/thing" }, { projectId: "prj_x" }]), [
-    { rootPath: "/home/dev/thing", displayName: "/home/dev/thing" },
+    { key: "/home/dev/thing", rootPath: "/home/dev/thing", displayName: "/home/dev/thing" },
   ]);
 });
 

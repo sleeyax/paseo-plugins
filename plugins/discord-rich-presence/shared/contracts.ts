@@ -3,9 +3,11 @@ import { z } from "zod";
 
 const DetailLevelSchema = z.enum(["detailed", "projects", "hidden"]);
 
-const ProjectSchema = z.object({
-  rootPath: z.string(),
+const KnownProjectSchema = z.object({
+  key: z.string(),
+  rootPath: z.string().nullable(),
   displayName: z.string(),
+  level: DetailLevelSchema.nullable(),
 });
 
 const ActivitySchema = z.object({
@@ -28,7 +30,7 @@ const StatusSchema = z.object({
     error: z.string().optional(),
   }),
   activity: ActivitySchema.nullable(),
-  projects: z.array(ProjectSchema.extend({ level: DetailLevelSchema.nullable() })),
+  projects: z.array(KnownProjectSchema),
 });
 
 export type PresenceStatusPayload = z.output<typeof StatusSchema>;
