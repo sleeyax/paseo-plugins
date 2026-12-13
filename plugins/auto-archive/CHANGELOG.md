@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.0](https://github.com/sleeyax/paseo-plugins/compare/auto-archive-v0.2.1...auto-archive-v0.3.0) (2026-12-13)
+
+
+### Features
+
+* adopt Paseo 0.18.1–0.20.2 (workspace layout, tools settings, kept worktrees, swipes, mailto links) ([b4d12b8](https://github.com/sleeyax/paseo-plugins/commit/b4d12b80465e44bc756294d5a5c7191ac5ef10bb))
+* **auto-archive:** key the project filter by projectKey ([#220](https://github.com/sleeyax/paseo-plugins/issues/220)) ([a1696ae](https://github.com/sleeyax/paseo-plugins/commit/a1696ae5585e9a41a59c2c3826a4a2c550745783))
+* **auto-archive:** notify when an auto-sweep archives workspaces ([#222](https://github.com/sleeyax/paseo-plugins/issues/222)) ([939df44](https://github.com/sleeyax/paseo-plugins/commit/939df44e27478d7e711306c036c587338daa14bb))
+* **auto-archive:** report a worktree directory that archiving kept ([ac38734](https://github.com/sleeyax/paseo-plugins/commit/ac38734ba59012b17b67ff5beb97ac00af78a3c8)), closes [#212](https://github.com/sleeyax/paseo-plugins/issues/212)
+
 ## [0.2.1](https://github.com/sleeyax/paseo-plugins/compare/auto-archive-v0.2.0...auto-archive-v0.2.1) (2026-12-03)
 
 

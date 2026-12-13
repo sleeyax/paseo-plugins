@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/sleeyax/paseo-plugins/compare/catppuccin-theme-v0.2.2...catppuccin-theme-v0.2.3) (2026-12-13)
+
+
+### Documentation
+
+* **catppuccin-theme:** add a registry listing icon ([b74137e](https://github.com/sleeyax/paseo-plugins/commit/b74137e02485e3249f3ef2a564e752ad80ee89fb)), closes [#194](https://github.com/sleeyax/paseo-plugins/issues/194)
+
 ## [0.2.2](https://github.com/sleeyax/paseo-plugins/compare/catppuccin-theme-v0.2.1...catppuccin-theme-v0.2.2) (2026-12-01)
 
 
