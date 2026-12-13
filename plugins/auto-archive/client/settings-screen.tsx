@@ -209,7 +209,8 @@ function sweepHint(state: HostState | null): string {
   if (!state) return "Connecting…";
   if (state.activity === "archiving") return "A sweep is running.";
   const run = state.lastRun;
-  const last = run ? `Last sweep ${new Date(run.at).toLocaleString()} archived ${run.archived.length}.` : "";
+  const kept = run?.archived.filter((entry) => entry.directoryLeftBehind).length ?? 0;
+  const last = run ? `Last sweep ${new Date(run.at).toLocaleString()} archived ${run.archived.length}${kept ? `, and Paseo kept the files of ${kept}` : ""}.` : "";
   return `Lists what the saved settings would archive, so you can confirm before anything is archived. ${last}`.trim();
 }
 

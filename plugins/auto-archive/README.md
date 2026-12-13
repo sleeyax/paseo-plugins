@@ -67,6 +67,7 @@ Some workspaces are never archived, whatever the settings say:
 - a worktree Paseo created that has uncommitted changes or commits no remote has, or whose git state can't be read
 
 Archiving a worktree Paseo created deletes its directory but keeps the branch.
+If Paseo keeps the directory anyway, for example because a teardown script left uncommitted changes, the sweep's result says where.
 Other workspaces are only hidden from the sidebar.
 
 ### Keep a workspace

@@ -1,4 +1,4 @@
-import type { Activity, Evaluation, HostState, RunResult } from "../shared/contracts.ts";
+import type { Activity, DirectoryLeftBehind, Evaluation, HostState, RunResult } from "../shared/contracts.ts";
 import { type HistoryEntry, type SweepSource, withEntries } from "../shared/history.ts";
 import { METADATA_PREFIX } from "../shared/identity.ts";
 import type { Settings } from "../shared/settings.ts";
@@ -177,8 +177,9 @@ export class Sweeper {
       const archivedAt = new Date(this.deps.now()).toISOString();
       const idleDays = idleDaysOf(workspace, workspaceAgents, this.deps.now());
       if (settings.stampMetadata) await this.stamp(host, workspace, archivedAt, idleDays);
+      let directoryLeftBehind: DirectoryLeftBehind | null;
       try {
-        await host.archive(id);
+        ({ directoryLeftBehind } = await host.archive(id));
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         this.deps.log(`could not archive ${label(workspace)}: ${message}`);
@@ -186,7 +187,8 @@ export class Sweeper {
         continue;
       }
       this.deps.log(`archived ${label(workspace)} after ${Math.floor(idleDays)} idle days (${source} sweep)`);
-      result.archived.push(summary);
+      if (directoryLeftBehind) this.deps.log(`kept the directory of ${label(workspace)} at ${directoryLeftBehind.path}: ${directoryLeftBehind.reason}`);
+      result.archived.push({ ...summary, directoryLeftBehind });
       added.push({ ...summary, archivedAt, idleDays, source });
     }
 

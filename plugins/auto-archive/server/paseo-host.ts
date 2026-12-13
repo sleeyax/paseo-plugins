@@ -1,4 +1,5 @@
 import type { PaseoApi, PaseoWorkspaceHandle } from "./paseo-types.ts";
+import type { DirectoryLeftBehind } from "../shared/contracts.ts";
 import type { AgentSnapshot, WorkspaceSnapshot } from "./evaluate.ts";
 
 export type MetadataPatch = Parameters<PaseoWorkspaceHandle["setMetadata"]>[0];
@@ -9,7 +10,7 @@ export interface Host {
   listAgents(): Promise<AgentSnapshot[]>;
   setMetadata(workspaceId: string, patch: MetadataPatch): Promise<void>;
   /** Rejects when the daemon reports the archive failed. */
-  archive(workspaceId: string): Promise<void>;
+  archive(workspaceId: string): Promise<{ directoryLeftBehind: DirectoryLeftBehind | null }>;
 }
 
 const PAGE_LIMIT = 200;
@@ -41,6 +42,9 @@ export function paseoHost(paseo: PaseoApi): Host {
     async archive(workspaceId) {
       const result = await paseo.workspaces.archive(workspaceId);
       if (result.error || !result.archivedAt) throw new Error(result.error ?? "the daemon did not archive it");
+      // The SDK's result type leaves out `directoryLeftBehind`, which daemons since 0.19.0 send.
+      const { directoryLeftBehind } = result as typeof result & { directoryLeftBehind?: DirectoryLeftBehind };
+      return { directoryLeftBehind: directoryLeftBehind ?? null };
     },
   };
 }

@@ -6,10 +6,14 @@ import { skipReasonSchema, verdictSchema, workspaceSummarySchema } from "./verdi
 export const evaluationSchema = z.object({ at: z.string(), verdicts: z.array(verdictSchema) });
 export type Evaluation = z.infer<typeof evaluationSchema>;
 
+/** A worktree directory the daemon kept when it archived the workspace, such as one with uncommitted changes. */
+export const directoryLeftBehindSchema = z.object({ path: z.string(), reason: z.string() });
+export type DirectoryLeftBehind = z.infer<typeof directoryLeftBehindSchema>;
+
 export const runResultSchema = z.object({
   at: z.string(),
   source: sweepSourceSchema,
-  archived: z.array(workspaceSummarySchema),
+  archived: z.array(workspaceSummarySchema.extend({ directoryLeftBehind: directoryLeftBehindSchema.nullable() })),
   skipped: z.array(workspaceSummarySchema.extend({ reason: skipReasonSchema })),
   failed: z.array(workspaceSummarySchema.extend({ error: z.string() })),
 });
