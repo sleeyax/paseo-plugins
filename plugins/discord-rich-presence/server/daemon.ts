@@ -1,9 +1,15 @@
 import { promises as fs } from "node:fs";
-import { resolveDaemonPassword, resolveDaemonUrl, type Env } from "../shared/daemon-url.ts";
+import {
+  isPidFileDaemon,
+  parseLocalCredential,
+  resolveDaemonPassword,
+  resolveDaemonUrl,
+  type Env,
+} from "../shared/daemon-url.ts";
 import type { PresenceSnapshot } from "../shared/presence.ts";
 import { toPresenceSnapshot } from "../shared/snapshot.ts";
-import { PaseoSocket } from "./paseo-socket.ts";
-import { daemonConfigPath, pidFilePath } from "./paths.ts";
+import { PaseoSocket, type DaemonAuth } from "./paseo-socket.ts";
+import { daemonConfigPath, localCredentialPath, pidFilePath } from "./paths.ts";
 
 /** The daemon routes a `plugin:`-prefixed client id to its own plugin session, and that handshake never completes for a websocket. */
 const DAEMON_CLIENT_ID = "discord-rich-presence";
@@ -27,6 +33,14 @@ async function readJsonFile(target: string): Promise<Record<string, unknown> | n
   }
 }
 
+async function readTextFile(target: string): Promise<string | null> {
+  try {
+    return await fs.readFile(target, "utf8");
+  } catch {
+    return null;
+  }
+}
+
 function stringField(record: Record<string, unknown> | null, key: string): string | null {
   const value = record?.[key];
   return typeof value === "string" ? value : null;
@@ -38,11 +52,11 @@ function list(value: unknown): readonly unknown[] {
 
 /**
  * The plugin backend's own `paseo` handle only exists inside an RPC call, so a presence that has to
- * be live before anyone opens a panel needs its own connection. The daemon's address and password
+ * be live before anyone opens a panel needs its own connection. The daemon's address and credential
  * come from the same places the CLI reads them, and the subprocess inherits the daemon's environment.
  */
 export class DaemonConnection {
-  private target: { url: string; password?: string } | null = null;
+  private target: { url: string; host: string } | null = null;
   private socket: PaseoSocket | null = null;
   private state: DaemonState = { status: "connecting" };
   private subscribed = false;
@@ -77,8 +91,23 @@ export class DaemonConnection {
       return;
     }
 
-    this.target = { url: target.url, password: resolveDaemonPassword(this.env) };
+    this.target = { url: target.url, host: target.host };
     await this.connect();
+  }
+
+  /**
+   * The daemon writes a new local credential on every start, so it is read again for each connection.
+   * Unlike a password, a session signed in with it survives the password being set or changed from the app.
+   */
+  private async resolveAuth(host: string): Promise<DaemonAuth | undefined> {
+    const listen = stringField(await readJsonFile(pidFilePath(this.env)), "listen");
+    if (listen !== null && isPidFileDaemon(host, listen)) {
+      const contents = await readTextFile(localCredentialPath(this.env));
+      const token = contents === null ? null : parseLocalCredential(contents);
+      if (token) return { kind: "localCredential", token };
+    }
+    const password = resolveDaemonPassword(this.env);
+    return password ? { kind: "password", password } : undefined;
   }
 
   private async connect(): Promise<void> {
@@ -86,8 +115,11 @@ export class DaemonConnection {
     this.state = { status: "connecting" };
     this.subscribed = false;
     try {
+      const auth = await this.resolveAuth(this.target.host);
+      if (this.stopped) return;
       const socket = new PaseoSocket({
-        ...this.target,
+        url: this.target.url,
+        auth,
         clientId: DAEMON_CLIENT_ID,
         onUpdate: this.onUpdate,
         onLost: (error) => this.fail(error),

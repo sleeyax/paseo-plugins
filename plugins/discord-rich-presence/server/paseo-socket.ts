@@ -22,10 +22,12 @@ const REJECTIONS: Record<string, string> = {
 
 type Fields = Record<string, unknown>;
 
+export type DaemonAuth = { kind: "password"; password: string } | { kind: "localCredential"; token: string };
+
 export type PaseoSocketOptions = {
   url: string;
   clientId: string;
-  password?: string;
+  auth?: DaemonAuth;
   connectTimeoutMs?: number;
   requestTimeoutMs?: number;
   heartbeatIntervalMs?: number;
@@ -113,14 +115,14 @@ export class PaseoSocket {
 
   private sayHello(): void {
     if (this.ended) return;
-    const { clientId, password } = this.options;
+    const { clientId, auth } = this.options;
     this.send({
       type: "hello",
       clientId,
       clientType: "cli",
       protocolVersion: 1,
       capabilities: CAPABILITIES,
-      ...(password ? { auth: { kind: "password", password } } : {}),
+      ...(auth ? { auth } : {}),
     });
   }
 
