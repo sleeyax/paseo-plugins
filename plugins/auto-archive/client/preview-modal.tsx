@@ -7,7 +7,7 @@ import * as contracts from "../shared/contracts.ts";
 import type { HostState, RunResult } from "../shared/contracts.ts";
 import { describeReason, formatDays, type Verdict } from "../shared/verdicts.ts";
 import { Button } from "./button.tsx";
-import { fontSize, iconSize, leading, radius, spacing, touchTarget } from "./theme.ts";
+import { fontSizes, iconSize, leading, radius, spacing, touchTarget } from "./theme.ts";
 
 type Phase = { kind: "evaluating"; since: number } | { kind: "ready" } | { kind: "archiving"; since: number; count: number };
 
@@ -18,6 +18,7 @@ function finishedSince(state: HostState | null, since: number): boolean {
 
 export function PreviewModal({ theme, state, onClose }: { theme: PluginTheme; state: HostState | null; onClose: () => void }) {
   const colors = theme.colors;
+  const fontSize = fontSizes(theme);
   const toast = useToast();
   const preview = useRpc(contracts.startPreview);
   const archive = useRpc(contracts.startArchive);
@@ -121,6 +122,7 @@ export function PreviewModal({ theme, state, onClose }: { theme: PluginTheme; st
 
 function CandidateRow({ theme, verdict, first, checked, onToggle }: { theme: PluginTheme; verdict: Verdict; first: boolean; checked: boolean; onToggle: () => void }) {
   const colors = theme.colors;
+  const fontSize = fontSizes(theme);
   const idle = verdict.kind === "due" ? `idle ${formatDays(verdict.idleDays)}` : "";
   return (
     <Pressable
