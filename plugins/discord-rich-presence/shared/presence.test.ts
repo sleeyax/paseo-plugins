@@ -41,15 +41,18 @@ function snapshot(overrides: Partial<PresenceSnapshot> = {}): PresenceSnapshot {
 
 /** Agents are counted through the workspace they sit in, so a fixture has to name one. */
 function agents(
-  tally: { running?: number; needsAttention?: number },
+  tally: { running?: number; waiting?: number; needsAttention?: number },
   workspaceId = "wks_main",
 ): AgentActivity[] {
   const list: AgentActivity[] = [];
   for (let index = 0; index < (tally.running ?? 0); index += 1) {
-    list.push({ workspaceId, running: true, needsAttention: false });
+    list.push({ workspaceId, running: true, waiting: false, needsAttention: false });
+  }
+  for (let index = 0; index < (tally.waiting ?? 0); index += 1) {
+    list.push({ workspaceId, running: false, waiting: true, needsAttention: false });
   }
   for (let index = 0; index < (tally.needsAttention ?? 0); index += 1) {
-    list.push({ workspaceId, running: false, needsAttention: true });
+    list.push({ workspaceId, running: false, waiting: false, needsAttention: true });
   }
   return list;
 }
@@ -130,7 +133,7 @@ test("leaves out an agent working in another project", () => {
 });
 
 test("leaves out an agent it cannot place in any workspace", () => {
-  const orphaned = snapshot({ agents: [{ workspaceId: null, running: true, needsAttention: false }] });
+  const orphaned = snapshot({ agents: [{ workspaceId: null, running: true, waiting: false, needsAttention: false }] });
   assert.equal(renderActivity(orphaned, settings(), START, NOW)?.state, "1 workspace · idle");
 });
 
@@ -155,6 +158,32 @@ test("work in flight outranks a turn that has merely ended", () => {
   assert.equal(renderActivity(busy, settings(), START, NOW)?.state, "1 workspace · 1 agent running");
 });
 
+test("work in flight outranks an agent waiting on background work", () => {
+  const busy = snapshot({
+    workspaces: [workspace({ status: "running" })],
+    agents: agents({ running: 1, waiting: 2 }),
+  });
+  assert.equal(renderActivity(busy, settings(), START, NOW)?.state, "1 workspace · 1 agent running");
+});
+
+test("an agent waiting on background work outranks a turn that has merely ended", () => {
+  const waiting = snapshot({
+    workspaces: [workspace({ status: "waiting" })],
+    agents: agents({ waiting: 1, needsAttention: 1 }),
+  });
+  assert.equal(renderActivity(waiting, settings(), START, NOW)?.state, "1 workspace · 1 agent waiting on background work");
+});
+
+test("a waiting workspace outranks one that finished more recently and never goes stale", () => {
+  const many = snapshot({
+    workspaces: [
+      workspace({ projectDisplayName: "just-finished", projectRootPath: "/b", statusEnteredAt: NOW - 1 }),
+      workspace({ projectDisplayName: "still-waiting", projectRootPath: "/a", status: "waiting", statusEnteredAt: START - STALE_AFTER_MS * 4 }),
+    ],
+  });
+  assert.match(renderActivity(many, settings(), START, NOW)?.details ?? "", /^still-waiting/);
+});
+
 test("reports a finished turn once nothing is still running", () => {
   const finished = snapshot({
     workspaces: [workspace({ status: "attention" })],
@@ -173,6 +202,7 @@ test("gives every workspace status its own badge", () => {
     needs_input: ["needs_input", "Waiting for permission"],
     failed: ["failed", "Failed"],
     running: ["running", "Running"],
+    waiting: ["running", "Waiting on background work"],
     attention: ["attention", "Finished — your turn"],
     done: ["idle", "Idle"],
   } as const;

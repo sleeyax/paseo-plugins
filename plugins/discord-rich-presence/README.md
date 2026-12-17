@@ -67,6 +67,7 @@ The small badge shows the state of the workspace Discord names:
 | Amber | Waiting for permission |
 | Red | Failed |
 | Blue | Running |
+| Blue | Waiting on background work |
 | Green | Finished and waiting for you |
 | Grey | Idle |
 

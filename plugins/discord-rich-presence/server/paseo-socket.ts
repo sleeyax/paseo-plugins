@@ -10,6 +10,8 @@ const CAPABILITIES = {
   explicit_event_subscriptions: true,
   selective_agent_timeline: true,
   workspace_setup_blocked: true,
+  // Without it the daemon reports a waiting workspace as running.
+  workspace_waiting_status: true,
   // Without it the daemon leaves out agents of providers it thinks the client does not know.
   all_providers: true,
 };

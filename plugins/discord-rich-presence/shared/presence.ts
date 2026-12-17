@@ -1,6 +1,6 @@
 export type DetailLevel = "detailed" | "projects" | "hidden";
 
-export type WorkspaceStatus = "needs_input" | "failed" | "running" | "attention" | "done";
+export type WorkspaceStatus = "needs_input" | "failed" | "running" | "waiting" | "attention" | "done";
 
 export type WorkspaceActivity = {
   id: string;
@@ -17,6 +17,7 @@ export type WorkspaceActivity = {
 
 export type AgentTally = {
   running: number;
+  waiting: number;
   needsAttention: number;
 };
 
@@ -24,6 +25,8 @@ export type AgentTally = {
 export type AgentActivity = {
   workspaceId: string | null;
   running: boolean;
+  /** No turn is running, but the agent waits on background work or on other agents. */
+  waiting: boolean;
   needsAttention: boolean;
 };
 
@@ -68,13 +71,15 @@ export function tallyAgents(
   workspaceIds: ReadonlySet<string>,
 ): AgentTally {
   let running = 0;
+  let waiting = 0;
   let needsAttention = 0;
   for (const agent of agents) {
     if (agent.workspaceId === null || !workspaceIds.has(agent.workspaceId)) continue;
     if (agent.running) running += 1;
+    if (agent.waiting) waiting += 1;
     if (agent.needsAttention) needsAttention += 1;
   }
-  return { running, needsAttention };
+  return { running, waiting, needsAttention };
 }
 
 export type PresenceActivity = {
@@ -194,6 +199,7 @@ function activityClause(workspaces: readonly WorkspaceActivity[], agents: AgentT
   const failed = countStatus(workspaces, "failed");
   if (failed > 0) return `${failed} failed`;
   if (agents.running > 0) return `${plural(agents.running, "agent")} running`;
+  if (agents.waiting > 0) return `${plural(agents.waiting, "agent")} waiting on background work`;
   if (agents.needsAttention > 0) return `${agents.needsAttention} waiting for you`;
   return "idle";
 }
@@ -201,11 +207,13 @@ function activityClause(workspaces: readonly WorkspaceActivity[], agents: AgentT
 /**
  * The badge speaks for the workspace on the first line and nothing else, which is why it survives
  * the projects level while the activity clause does not.
+ * A key names an art asset uploaded to the Discord application, so `waiting` borrows the blue `running` image Paseo also draws it in.
  */
 const BADGES: Record<WorkspaceStatus, { key: string; text: string }> = {
   needs_input: { key: "needs_input", text: "Waiting for permission" },
   failed: { key: "failed", text: "Failed" },
   running: { key: "running", text: "Running" },
+  waiting: { key: "running", text: "Waiting on background work" },
   attention: { key: "attention", text: "Finished — your turn" },
   done: { key: "idle", text: "Idle" },
 };

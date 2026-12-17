@@ -10,6 +10,7 @@ const WORKSPACE_STATUSES: readonly WorkspaceStatus[] = [
   "needs_input",
   "failed",
   "running",
+  "waiting",
   "attention",
   "done",
 ];
@@ -54,6 +55,14 @@ export function toWorkspaceActivity(
   };
 }
 
+/** A daemon before 0.21.0 sends no `waitingOn`, only the background work it counts. */
+function waitingOn(agent: Record<string, unknown>): number {
+  if (typeof agent.waitingOn === "number") return agent.waitingOn;
+  const work = agent.backgroundWork as { count?: unknown; runningCount?: unknown } | null | undefined;
+  const counted = work?.runningCount ?? work?.count;
+  return typeof counted === "number" ? counted : 0;
+}
+
 /** Closed and archived sessions are not activity, so they never reach the tally. */
 export function toAgentActivities(entries: readonly unknown[]): AgentActivity[] {
   const activities: AgentActivity[] = [];
@@ -62,9 +71,11 @@ export function toAgentActivities(entries: readonly unknown[]): AgentActivity[] 
     if (!agent) continue;
     if (agent.archivedAt) continue;
     if (agent.status === "closed") continue;
+    const running = agent.status === "running";
     activities.push({
       workspaceId: typeof agent.workspaceId === "string" ? agent.workspaceId : null,
-      running: agent.status === "running",
+      running,
+      waiting: !running && waitingOn(agent) > 0,
       needsAttention: agent.requiresAttention === true,
     });
   }
