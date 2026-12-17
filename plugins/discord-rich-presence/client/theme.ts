@@ -2,10 +2,9 @@ import type { PluginTheme } from "@getpaseo/plugin";
 
 /**
  * Paseo's own design scale, mirrored so the panel measures the same as the settings screens it sits
- * beside. The host hands plugins colors but no metrics, so the scale has to be restated here.
+ * beside. The host hands plugins colors and font sizes but no other metrics, so the scale has to be restated here.
  */
 export const spacing = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32 } as const;
-export const fontSize = { sm: 12, base: 14, lg: 16 } as const;
 export const radius = { sm: 2, base: 4, md: 6, lg: 8, xl: 12, full: 9999 } as const;
 export const controlHeight = { tight: 28, compact: 32, field: 44 } as const;
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20 } as const;
@@ -23,6 +22,16 @@ export const switchGeometry = {
   thumbSize: THUMB_SIZE,
   thumbTravel: TRACK_WIDTH - THUMB_SIZE - (TRACK_HEIGHT - THUMB_SIZE),
 } as const;
+
+export type FontSizes = { sm: number; base: number };
+
+/** The sizes Settings → Appearance scales, or Paseo's defaults from an app before 0.21.0, which sends none. */
+export function fontSizes(theme: PluginTheme): FontSizes {
+  return {
+    sm: theme.fontSize?.sm ?? 12,
+    base: theme.fontSize?.base ?? 14,
+  };
+}
 
 /** Paseo derives every text line height from its font size this way. */
 export function leading(size: number): number {
@@ -46,6 +55,8 @@ export type Palette = {
   statusSuccess: string;
   statusWarning: string;
   statusDanger: string;
+  /** Carried with the colours because every control already takes the palette. */
+  fontSize: FontSizes;
 };
 
 type Rgb = { r: number; g: number; b: number };
@@ -134,6 +145,7 @@ export function derivePalette(theme: PluginTheme): Palette {
     statusSuccess: colors.statusSuccess,
     statusWarning: colors.statusWarning,
     statusDanger: colors.statusDanger,
+    fontSize: fontSizes(theme),
   };
 
   /** Either surface answers this, so only a theme with neither readable has to be assumed dark. */

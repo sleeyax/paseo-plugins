@@ -18,7 +18,6 @@ import { DiscordPreview } from "./preview.tsx";
 import {
   MAX_CONTENT_WIDTH,
   controlHeight,
-  fontSize,
   leading,
   radius,
   spacing,
@@ -196,7 +195,7 @@ function ApplicationIdField({
           borderColor: palette.borderAccent,
           borderRadius: radius.md,
           paddingHorizontal: spacing[3],
-          fontSize: fontSize.base,
+          fontSize: palette.fontSize.base,
         },
         NO_OUTLINE,
       ]}
@@ -238,7 +237,7 @@ export function DiscordPresenceScreen({ theme, layout }: PluginScreenProps) {
   if (stored.status === "error" || stored.status === "invalid") {
     return (
       <View style={{ flex: 1, backgroundColor: palette.surface0, padding: spacing[4], gap: spacing[3] }}>
-        <Text style={{ color: palette.statusDanger, fontSize: fontSize.base }}>{stored.error}</Text>
+        <Text style={{ color: palette.statusDanger, fontSize: palette.fontSize.base }}>{stored.error}</Text>
         <View style={{ flexDirection: "row", gap: spacing[2] }}>
           <Button palette={palette} label="Read them again" variant="default" onPress={() => void stored.reload()} />
           {stored.status === "invalid" ? (
@@ -252,7 +251,7 @@ export function DiscordPresenceScreen({ theme, layout }: PluginScreenProps) {
   if (!status || !settings || !connection || stored.status !== "ready") {
     return (
       <View style={{ flex: 1, backgroundColor: palette.surface0, padding: spacing[4] }}>
-        <Text style={{ color: palette.foregroundMuted, fontSize: fontSize.base }}>Loading…</Text>
+        <Text style={{ color: palette.foregroundMuted, fontSize: palette.fontSize.base }}>Loading…</Text>
       </View>
     );
   }
@@ -291,7 +290,7 @@ export function DiscordPresenceScreen({ theme, layout }: PluginScreenProps) {
       }}
     >
       {stored.saveError ? (
-        <Text style={{ color: palette.statusDanger, fontSize: fontSize.base }}>{stored.saveError}</Text>
+        <Text style={{ color: palette.statusDanger, fontSize: palette.fontSize.base }}>{stored.saveError}</Text>
       ) : null}
 
       <Card palette={palette}>
@@ -324,7 +323,7 @@ export function DiscordPresenceScreen({ theme, layout }: PluginScreenProps) {
           badgeColor && status.activity?.smallImageText ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[2] }}>
               <StatusDot color={badgeColor} size={6} />
-              <Text style={{ color: palette.foregroundMuted, fontSize: fontSize.sm }}>
+              <Text style={{ color: palette.foregroundMuted, fontSize: palette.fontSize.sm }}>
                 {status.activity.smallImageText}
               </Text>
             </View>
@@ -369,8 +368,8 @@ export function DiscordPresenceScreen({ theme, layout }: PluginScreenProps) {
         <Text
           style={{
             color: palette.foregroundMuted,
-            fontSize: fontSize.sm,
-            lineHeight: leading(fontSize.sm),
+            fontSize: palette.fontSize.sm,
+            lineHeight: leading(palette.fontSize.sm),
             marginLeft: spacing[1],
           }}
         >
@@ -386,7 +385,7 @@ export function DiscordPresenceScreen({ theme, layout }: PluginScreenProps) {
         initialOpen={savedId === "" || status.discord.status === "rejected"}
       >
         <View style={{ padding: spacing[4], gap: spacing[3] }}>
-          <Text style={{ color: palette.foregroundMuted, fontSize: fontSize.sm }}>Application ID</Text>
+          <Text style={{ color: palette.foregroundMuted, fontSize: palette.fontSize.sm }}>Application ID</Text>
           <View style={{ flexDirection: "row", gap: spacing[2], alignItems: "center", flexWrap: "wrap" }}>
             <ApplicationIdField
               palette={palette}
@@ -416,8 +415,8 @@ export function DiscordPresenceScreen({ theme, layout }: PluginScreenProps) {
           <Text
             style={{
               color: idInvalid ? palette.statusDanger : palette.foregroundMuted,
-              fontSize: fontSize.sm,
-              lineHeight: leading(fontSize.sm),
+              fontSize: palette.fontSize.sm,
+              lineHeight: leading(palette.fontSize.sm),
             }}
           >
             {idInvalid ? "An application ID is 17 to 20 digits." : applicationHint(savedId)}

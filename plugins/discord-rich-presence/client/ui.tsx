@@ -6,7 +6,6 @@ import { Animated, Dimensions, Modal, Platform, Pressable, Text, View } from "re
 import {
   controlHeight,
   derivePalette,
-  fontSize,
   iconSize,
   leading,
   radius,
@@ -31,6 +30,8 @@ export function usePalette(theme: PluginTheme): Palette {
       colors.statusSuccess,
       colors.statusWarning,
       colors.statusDanger,
+      theme.fontSize?.sm,
+      theme.fontSize?.base,
     ],
   );
 }
@@ -200,7 +201,7 @@ export function Select<Value extends string>({
           opacity: disabled ? 0.5 : 1,
         }))}
       >
-        <Text numberOfLines={1} style={{ color: palette.foreground, fontSize: fontSize.base }}>
+        <Text numberOfLines={1} style={{ color: palette.foreground, fontSize: palette.fontSize.base }}>
           {label ?? selected?.label ?? ""}
         </Text>
         <Icon name="ChevronDown" size={iconSize.sm} color={palette.foregroundMuted} />
@@ -252,15 +253,15 @@ export function Select<Value extends string>({
                     backgroundColor: hovered || pressed ? palette.surface3 : "transparent",
                   }))}
                 >
-                  <View style={{ paddingTop: (leading(fontSize.base) - 6) / 2 }}>
+                  <View style={{ paddingTop: (leading(palette.fontSize.base) - 6) / 2 }}>
                     <StatusDot color={active ? palette.accent : "transparent"} size={6} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text
                       style={{
                         color: palette.foreground,
-                        fontSize: fontSize.base,
-                        lineHeight: leading(fontSize.base),
+                        fontSize: palette.fontSize.base,
+                        lineHeight: leading(palette.fontSize.base),
                       }}
                     >
                       {option.label}
@@ -269,8 +270,8 @@ export function Select<Value extends string>({
                       <Text
                         style={{
                           color: palette.foregroundMuted,
-                          fontSize: fontSize.sm,
-                          lineHeight: leading(fontSize.sm),
+                          fontSize: palette.fontSize.sm,
+                          lineHeight: leading(palette.fontSize.sm),
                         }}
                       >
                         {option.description}
@@ -326,7 +327,7 @@ export function Button({
         variant !== "default" && (hovered || pressed) ? { backgroundColor: palette.surface2 } : null,
       ])}
     >
-      <Text style={{ color: variant === "default" ? palette.accentForeground : palette.foreground, fontSize: fontSize.base }}>
+      <Text style={{ color: variant === "default" ? palette.accentForeground : palette.foreground, fontSize: palette.fontSize.base }}>
         {label}
       </Text>
     </Pressable>
@@ -356,7 +357,7 @@ export function Section({
           marginLeft: spacing[1],
         }}
       >
-        <Text style={{ color: palette.foregroundMuted, fontSize: fontSize.sm }}>{title}</Text>
+        <Text style={{ color: palette.foregroundMuted, fontSize: palette.fontSize.sm }}>{title}</Text>
         {trailing}
       </View>
       {children}
@@ -426,7 +427,7 @@ export function Row({
     >
       {leadingSlot}
       <View style={{ flex: 1, opacity: dimmed ? 0.6 : 1 }}>
-        <Text numberOfLines={1} style={{ color: palette.foreground, fontSize: fontSize.base }}>
+        <Text numberOfLines={1} style={{ color: palette.foreground, fontSize: palette.fontSize.base }}>
           {title}
         </Text>
         {hint ? (
@@ -434,8 +435,8 @@ export function Row({
             numberOfLines={1}
             style={{
               color: hintColor ?? palette.foregroundMuted,
-              fontSize: fontSize.sm,
-              lineHeight: leading(fontSize.sm),
+              fontSize: palette.fontSize.sm,
+              lineHeight: leading(palette.fontSize.sm),
               marginTop: spacing[1],
             }}
           >
@@ -483,9 +484,9 @@ export function Disclosure({
           size={iconSize.sm}
           color={palette.foregroundMuted}
         />
-        <Text style={{ flex: 1, color: palette.foreground, fontSize: fontSize.base }}>{title}</Text>
+        <Text style={{ flex: 1, color: palette.foreground, fontSize: palette.fontSize.base }}>{title}</Text>
         {summary ? (
-          <Text numberOfLines={1} style={{ color: palette.foregroundMuted, fontSize: fontSize.sm }}>
+          <Text numberOfLines={1} style={{ color: palette.foregroundMuted, fontSize: palette.fontSize.sm }}>
             {summary}
           </Text>
         ) : null}
