@@ -2,7 +2,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import React from "react";
 import { Pressable, Text } from "react-native";
-import { fontSize, iconSize, leading, radius, spacing, touchTarget } from "./theme.ts";
+import { fontSizes, iconSize, leading, radius, spacing, touchTarget } from "./theme.ts";
 
 type Variant = "outline" | "primary" | "danger";
 
@@ -22,6 +22,7 @@ export function Button({
   onPress: () => void;
 }) {
   const colors = theme.colors;
+  const fontSize = fontSizes(theme);
   const filled = variant === "primary";
   const foreground = filled ? colors.accentForeground : variant === "danger" ? colors.statusDanger : colors.foreground;
   return (

@@ -1,8 +1,9 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { fontSize, leading } from "./theme.ts";
+import { fontSizes, leading } from "./theme.ts";
 
 export function mutedText(theme: PluginTheme) {
-  return { color: theme.colors.foregroundMuted, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) } as const;
+  const { sm } = fontSizes(theme);
+  return { color: theme.colors.foregroundMuted, fontSize: sm, lineHeight: leading(sm) } as const;
 }
 
 export function errorText(theme: PluginTheme) {
