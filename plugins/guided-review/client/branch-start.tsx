@@ -7,7 +7,8 @@ import * as contracts from "../shared/contracts.ts";
 import type { BranchStart } from "../shared/contracts.ts";
 import { numberLabel } from "../shared/reference.ts";
 import { describeProgress, isFinished } from "./start-progress.ts";
-import { fontSize, leading, radius, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, type Colors } from "./theme.ts";
 import { Button } from "./button.tsx";
 
 export type BranchStartViewProps = {
@@ -165,6 +166,7 @@ function Line({
   color?: string | undefined;
   children: React.ReactNode;
 }) {
+  const fontSize = useFontSizes();
   const size = small ? fontSize.sm : fontSize.base;
   return (
     <Text style={{ color: color ?? (muted ? colors.foregroundMuted : colors.foreground), fontSize: size, lineHeight: leading(size) }}>

@@ -1,6 +1,7 @@
 import React, { createContext, useContext } from "react";
 import { Text, View } from "react-native";
-import { fontSize, leading, radius, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, type Colors } from "./theme.ts";
 
 /**
  * Whether sections are panes of the grid rather than cards of the stack. In a column of its own a
@@ -52,6 +53,7 @@ export function Section({
 }
 
 export function Strip({ colors, title, action, tone }: { colors: Colors; title: string; action?: React.ReactNode; tone?: string | undefined }) {
+  const fontSize = useFontSizes();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: spacing[2] }}>
       <Text
@@ -59,7 +61,7 @@ export function Strip({ colors, title, action, tone }: { colors: Colors; title: 
         style={{
           flex: 1,
           color: tone ?? colors.foregroundMuted,
-          fontSize: 11,
+          fontSize: fontSize.sm - 1,
           lineHeight: leading(fontSize.sm),
           fontWeight: "600",
           letterSpacing: 0.6,
@@ -80,6 +82,7 @@ export function useFlat(): boolean {
 
 /** A line of a section's prose, muted for what explains rather than tells, or in `color` for one that warns. */
 export function Line({ colors, muted, color, children }: { colors: Colors; muted?: boolean; color?: string; children: React.ReactNode }) {
+  const fontSize = useFontSizes();
   return (
     <Text
       style={{

@@ -9,7 +9,8 @@ import { VERDICT_LABELS, type SubmitResult, type SubmitStep, type Verdict } from
 import { DraftCard, TextLink, type DraftsControl } from "./drafts.tsx";
 import { useSetHeadCheck, type RegenerateControl } from "./head-check.tsx";
 import { useFlat } from "./section.tsx";
-import { fontSize, leading, radius, spacing, tint, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, tint, type Colors } from "./theme.ts";
 import { Button } from "./button.tsx";
 import { GrowingTextInput } from "./growing-text-input.tsx";
 
@@ -38,6 +39,7 @@ export function InlineFinishReview(props: Omit<FinishReviewProps, "onClose">) {
  * every entry is `understood`, as the step the reviewer is on.
  */
 export function FinishBar({ drafts, colors, onOpen, understood }: { drafts: DraftsControl; colors: Colors; onOpen: () => void; understood?: boolean }) {
+  const fontSize = useFontSizes();
   const flat = useFlat();
   const count = drafts.drafts.length;
   const text = { fontSize: fontSize.base, lineHeight: leading(fontSize.base) };
@@ -63,6 +65,7 @@ export function FinishBar({ drafts, colors, onOpen, understood }: { drafts: Draf
  * this only shows what it says, and after a submit, which of its steps landed.
  */
 export function FinishReview({ reviewId, header, drafts, colors, regenerate, onClose }: FinishReviewProps) {
+  const fontSize = useFontSizes();
   const getFinish = useRpc(contracts.getFinish);
   const saveReviewBody = useRpc(contracts.saveReviewBody);
   const submitReview = useRpc(contracts.submitReview);
@@ -167,7 +170,8 @@ export function FinishReview({ reviewId, header, drafts, colors, regenerate, onC
               borderColor: colors.border,
               backgroundColor: colors.surface0,
               color: colors.foreground,
-              ...text,
+              fontSize: fontSize.content,
+              lineHeight: leading(fontSize.content),
               textAlignVertical: "top",
             }}
           />
@@ -256,6 +260,7 @@ const STEP_LABELS: Record<SubmitStep["status"], string> = { done: "Done", failed
 
 /** What a submit did, step by step, so a partial failure says what is left to do on the forge. */
 function SubmitReport({ result, colors }: { result: SubmitResult; colors: Colors }) {
+  const fontSize = useFontSizes();
   const text = { fontSize: fontSize.base, lineHeight: leading(fontSize.base) };
   const small = { fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) };
   if (result.status === "refused") return <Text style={{ ...text, color: colors.statusWarning }}>{result.message}</Text>;

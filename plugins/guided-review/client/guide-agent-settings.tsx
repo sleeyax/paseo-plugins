@@ -3,7 +3,7 @@ import { SettingsAction, SettingsCard, SettingsInput, SettingsSection } from "@g
 import React, { useState } from "react";
 import { Text } from "react-native";
 import { DEFAULT_GUIDE_AGENT, type settingsDocument } from "../shared/settings.ts";
-import { fontSize, leading, spacing } from "./theme.ts";
+import { fontSizes, leading, spacing } from "./theme.ts";
 
 type Saved = Extract<SettingsState<typeof settingsDocument.schema>, { status: "ready" }>;
 
@@ -17,6 +17,7 @@ export function GuideAgentSettings({ theme, settings }: { theme: PluginSurfacePr
   const [effort, setEffort] = useState(guideAgentEffort);
   const [mode, setMode] = useState(guideAgentMode);
   const changed = agent !== guideAgent || effort !== guideAgentEffort || mode !== guideAgentMode;
+  const fontSize = fontSizes(theme);
 
   return (
     <SettingsSection title="Guide agent">

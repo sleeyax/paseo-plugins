@@ -10,7 +10,8 @@ import { isLine, lastLineOf, lineRefOf, pathOf, type DraftLocation, type LineRef
 import { PLUGIN_ID } from "../shared/identity.ts";
 import { DEFAULT_SYNTAX_THEME, settingsDocument } from "../shared/settings.ts";
 import { CommentNodeContext, DraftCard, DraftsContext, NewCommentBox, type DraftsControl } from "./drafts.tsx";
-import { fontSize, isDark, leading, radius, spacing, tint, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { isDark, leading, radius, spacing, tint, type Colors } from "./theme.ts";
 
 /** The host has no monospace token; this is the stack Paseo's own code views use. */
 export const MONO_FONT =
@@ -20,10 +21,11 @@ export const MONO_FONT =
     default: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
   }) ?? "monospace";
 
-const CODE_SIZE = fontSize.sm;
-const CODE_LEADING = leading(CODE_SIZE);
-/** A monospace digit is about this wide at `CODE_SIZE`; the number columns are sized in digits. */
-const DIGIT_WIDTH = CODE_SIZE * 0.62;
+/** The diff's monospace text at the code size, and how wide a digit of it is, since the number columns are sized in digits. */
+function useCode() {
+  const size = useFontSizes().code;
+  return { fontFamily: MONO_FONT, fontSize: size, lineHeight: leading(size), digitWidth: size * 0.62 };
+}
 /** Added and removed lines are tinted this much of their status colour over the card. */
 const LINE_TINT = 0.14;
 /** Lines selected to comment on are tinted this much of the accent. */
@@ -92,7 +94,7 @@ export function NodeCode({ reviewId, agentId, subject, theme }: NodeCodeProps) {
  * lines they are on.
  */
 export function FileDiffView({ file, colors }: { file: FileDiff; colors: Colors }) {
-  const width = numberWidth(file);
+  const width = numberWidth(file, useCode().digitWidth);
   const drafts = useContext(DraftsContext);
   const place = useId();
   const fileBox = drafts?.open?.kind === "new" && drafts.open.place === `${place}:file` ? drafts.open : null;
@@ -307,7 +309,8 @@ function selectionOf(hunk: DiffHunk, location: DraftLocation): Selection | null 
 
 function FileHeader({ file, colors, onComment }: { file: FileDiff; colors: Colors; onComment?: () => void }) {
   const status = STATUS_LABELS[file.status];
-  const small = { fontSize: CODE_SIZE, lineHeight: CODE_LEADING };
+  const { fontSize, lineHeight } = useCode();
+  const small = { fontSize, lineHeight };
   return (
     <View
       style={{
@@ -342,12 +345,13 @@ function FileHeader({ file, colors, onComment }: { file: FileDiff; colors: Color
 
 function HunkHeader({ hunk, colors }: { hunk: DiffHunk; colors: Colors }) {
   const header = `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@${hunk.section ? ` ${hunk.section}` : ""}`;
+  const { fontFamily, fontSize, lineHeight } = useCode();
   return (
     <Text
       style={{
-        fontFamily: MONO_FONT,
-        fontSize: CODE_SIZE,
-        lineHeight: CODE_LEADING,
+        fontFamily,
+        fontSize,
+        lineHeight,
         color: colors.foregroundMuted,
         backgroundColor: tint(colors.accent, colors.surface0, 0.08),
         paddingHorizontal: spacing[2],
@@ -378,7 +382,7 @@ export function DiffLineRow({
 }) {
   const syntax = useContext(SyntaxContext);
   const accent = line.kind === "added" ? colors.statusSuccess : line.kind === "removed" ? colors.statusDanger : null;
-  const code = { fontFamily: MONO_FONT, fontSize: CODE_SIZE, lineHeight: CODE_LEADING };
+  const { digitWidth, ...code } = useCode();
   const number = { ...code, width, textAlign: "right" as const, color: colors.foregroundMuted, paddingRight: spacing[1] };
   const background = selected ? tint(colors.accent, colors.surface0, SELECTED_TINT) : accent ? tint(accent, colors.surface0, LINE_TINT) : undefined;
   return (
@@ -386,13 +390,13 @@ export function DiffLineRow({
       <View style={{ flexDirection: "row", backgroundColor: background }}>
         <Text selectable={selectable} style={number}>{line.oldLine ?? ""}</Text>
         <Text selectable={selectable} style={number}>{line.newLine ?? ""}</Text>
-        <Text selectable={selectable} style={{ ...code, width: DIGIT_WIDTH * 2, textAlign: "center", color: accent ?? colors.foregroundMuted }}>{MARKERS[line.kind]}</Text>
+        <Text selectable={selectable} style={{ ...code, width: digitWidth * 2, textAlign: "center", color: accent ?? colors.foregroundMuted }}>{MARKERS[line.kind]}</Text>
         <Text selectable={selectable} style={{ ...code, flex: 1, color: colors.foreground, paddingRight: spacing[2] }}>
           {syntax !== null && line.tokens !== undefined ? <Tokens tokens={line.tokens} palette={syntax} /> : expandTabs(line.text)}
         </Text>
       </View>
       {line.noNewlineAtEnd ? (
-        <Text style={{ ...code, color: colors.foregroundMuted, paddingLeft: width * 2 + DIGIT_WIDTH * 2 }}>No newline at end of file</Text>
+        <Text style={{ ...code, color: colors.foregroundMuted, paddingLeft: width * 2 + digitWidth * 2 }}>No newline at end of file</Text>
       ) : null}
     </>
   );
@@ -415,6 +419,7 @@ function Tokens({ tokens, palette }: { tokens: readonly SyntaxToken[]; palette: 
 }
 
 function Muted({ colors, color, padded, children }: { colors: Colors; color?: string; padded?: boolean; children: React.ReactNode }) {
+  const fontSize = useFontSizes();
   return (
     <Text
       style={{
@@ -449,12 +454,12 @@ function covers(file: FileDiff): boolean {
 }
 
 /** Wide enough for the file's largest line number, in both number columns. */
-function numberWidth(file: FileDiff): number {
+function numberWidth(file: FileDiff, digitWidth: number): number {
   let largest = 0;
   for (const hunk of file.hunks) {
     for (const line of hunk.lines) largest = Math.max(largest, line.oldLine ?? 0, line.newLine ?? 0);
   }
-  return Math.ceil(Math.max(2, String(largest).length) * DIGIT_WIDTH) + spacing[2];
+  return Math.ceil(Math.max(2, String(largest).length) * digitWidth) + spacing[2];
 }
 
 function expandTabs(text: string): string {

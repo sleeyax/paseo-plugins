@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
-import { fontSize, leading, radius, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, type Colors } from "./theme.ts";
 import { Button } from "./button.tsx";
 import { GrowingTextInput } from "./growing-text-input.tsx";
 
@@ -47,6 +48,7 @@ export function CommentBox({
   onCancel,
   actions = [],
 }: CommentBoxProps) {
+  const fontSize = useFontSizes();
   const [body, setBody] = useState(initialBody);
   /** What is running: "save", "ask", or an action's label. */
   const [running, setRunning] = useState<string | null>(null);
@@ -95,8 +97,8 @@ export function CommentBox({
           borderColor: colors.border,
           backgroundColor: colors.surface0,
           color: colors.foreground,
-          fontSize: fontSize.base,
-          lineHeight: leading(fontSize.base),
+          fontSize: fontSize.content,
+          lineHeight: leading(fontSize.content),
           textAlignVertical: "top",
         }}
       />
@@ -140,6 +142,7 @@ export function CommentBox({
  * and never posted. `earlier` says it is from a guide the one shown has replaced, so it is greyed.
  */
 export function Quote({ colors, text, earlier }: { colors: Colors; text: string; earlier?: boolean }) {
+  const fontSize = useFontSizes();
   const small = { fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) };
   return (
     <View style={{ gap: spacing[1], paddingLeft: spacing[2], borderLeftWidth: 2, borderLeftColor: colors.border, opacity: earlier ? 0.6 : 1 }}>

@@ -5,10 +5,9 @@ export type Colors = PluginTheme["colors"];
 
 /**
  * Paseo's own design scale, mirrored so what this plugin draws itself measures the same as the host
- * components beside it. The host hands plugins colours but no metrics.
+ * components beside it. The host hands plugins colours and font sizes but no other metrics.
  */
 export const spacing = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32 } as const;
-export const fontSize = { sm: 12, base: 14, lg: 16, xl: 20 } as const;
 export const radius = { sm: 2, base: 4, md: 6, lg: 8, full: 9999 } as const;
 
 /** Paseo centres its settings screens at this width rather than letting rows span the window. */
@@ -16,6 +15,21 @@ export const MAX_CONTENT_WIDTH = 720;
 
 /** The review panel is wider than a settings screen, because its cards draw diffs whose lines would otherwise scroll sideways. */
 export const MAX_PANEL_WIDTH = 1200;
+
+/** `content` is for reading text such as the guide and Markdown, and `code` for monospace text such as diffs. */
+export type FontSizes = { sm: number; base: number; lg: number; xl: number; content: number; code: number };
+
+/** The sizes Settings → Appearance scales, or this plugin's own sizes from an app before 0.21.0, which sends none. */
+export function fontSizes(theme: Pick<PluginTheme, "fontSize">): FontSizes {
+  return {
+    sm: theme.fontSize?.sm ?? 12,
+    base: theme.fontSize?.base ?? 14,
+    lg: theme.fontSize?.lg ?? 16,
+    xl: theme.fontSize?.xl ?? 20,
+    content: theme.fontSize?.content ?? 14,
+    code: theme.fontSize?.code ?? 12,
+  };
+}
 
 /** Paseo derives every text line height from its font size this way. */
 export function leading(size: number): number {

@@ -7,7 +7,8 @@ import * as contracts from "../shared/contracts.ts";
 import { PLUGIN_ID } from "../shared/identity.ts";
 import { MONO_FONT } from "./diff-view.tsx";
 import { linkTarget, type Align, type Block, type ImageBlock, type ListItem, type Span } from "./markdown.ts";
-import { fontSize, leading, radius, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, type Colors } from "./theme.ts";
 
 /** What every block needs: links and images resolve against `projectUrl`, and images are fetched for `reviewId`. */
 type Context = { reviewId: string; projectUrl: string; colors: Colors; color: string };
@@ -28,10 +29,11 @@ function Blocks({ blocks, context }: { blocks: readonly Block[]; context: Contex
 }
 
 function BlockView({ block, context }: { block: Block; context: Context }) {
+  const fontSize = useFontSizes();
   const { colors } = context;
   switch (block.kind) {
     case "heading": {
-      const size = block.level === 1 ? fontSize.xl : block.level === 2 ? fontSize.lg : fontSize.base;
+      const size = block.level === 1 ? fontSize.xl : block.level === 2 ? fontSize.lg : fontSize.content;
       return (
         <Text selectable accessibilityRole="header" style={{ color: context.color, fontSize: size, lineHeight: leading(size), fontWeight: "600" }}>
           <Spans spans={block.spans} context={context} />
@@ -40,7 +42,7 @@ function BlockView({ block, context }: { block: Block; context: Context }) {
     }
     case "paragraph":
       return (
-        <Text selectable style={{ color: context.color, fontSize: fontSize.base, lineHeight: leading(fontSize.base) }}>
+        <Text selectable style={{ color: context.color, fontSize: fontSize.content, lineHeight: leading(fontSize.content) }}>
           <Spans spans={block.spans} context={context} />
         </Text>
       );
@@ -63,7 +65,7 @@ function BlockView({ block, context }: { block: Block; context: Context }) {
     case "code":
       return (
         <ScrollView horizontal style={{ backgroundColor: colors.surface2, borderRadius: radius.md }} contentContainerStyle={{ padding: spacing[2] }}>
-          <Text selectable style={{ fontFamily: MONO_FONT, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm), color: colors.foreground }}>
+          <Text selectable style={{ fontFamily: MONO_FONT, fontSize: fontSize.code, lineHeight: leading(fontSize.code), color: colors.foreground }}>
             {block.text}
           </Text>
         </ScrollView>
@@ -76,7 +78,7 @@ function BlockView({ block, context }: { block: Block; context: Context }) {
       return <Details summary={block.summary} blocks={block.blocks} context={context} />;
     case "html":
       return (
-        <Text selectable style={{ fontFamily: MONO_FONT, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm), color: colors.foregroundMuted }}>
+        <Text selectable style={{ fontFamily: MONO_FONT, fontSize: fontSize.code, lineHeight: leading(fontSize.code), color: colors.foregroundMuted }}>
           {block.text}
         </Text>
       );
@@ -85,6 +87,7 @@ function BlockView({ block, context }: { block: Block; context: Context }) {
 
 /** Runs of text inside the `Text` that styles their block; a link opens in the browser. */
 function Spans({ spans, context }: { spans: readonly Span[]; context: Context }) {
+  const fontSize = useFontSizes();
   const { colors } = context;
   return (
     <>
@@ -98,7 +101,7 @@ function Spans({ spans, context }: { spans: readonly Span[]; context: Context })
               ...(span.strong ? { fontWeight: "600" as const } : {}),
               ...(span.emphasis ? { fontStyle: "italic" as const } : {}),
               ...(span.strike ? { textDecorationLine: "line-through" as const } : {}),
-              ...(span.code ? { fontFamily: MONO_FONT, fontSize: fontSize.sm, backgroundColor: colors.surface2, borderRadius: radius.md } : {}),
+              ...(span.code ? { fontFamily: MONO_FONT, fontSize: fontSize.code, backgroundColor: colors.surface2, borderRadius: radius.md } : {}),
               ...(target === null ? {} : { color: colors.accent }),
             }}
           >
@@ -111,9 +114,10 @@ function Spans({ spans, context }: { spans: readonly Span[]; context: Context })
 }
 
 function Item({ item, marker, context }: { item: ListItem; marker: string; context: Context }) {
+  const fontSize = useFontSizes();
   return (
     <View style={{ flexDirection: "row", gap: spacing[2] }}>
-      <Text style={{ color: context.colors.foregroundMuted, fontSize: fontSize.base, lineHeight: leading(fontSize.base) }}>{marker}</Text>
+      <Text style={{ color: context.colors.foregroundMuted, fontSize: fontSize.content, lineHeight: leading(fontSize.content) }}>{marker}</Text>
       <View style={{ flex: 1 }}>
         <Blocks blocks={item.blocks} context={context} />
       </View>
@@ -122,15 +126,16 @@ function Item({ item, marker, context }: { item: ListItem; marker: string; conte
 }
 
 /** Cells cannot measure each other, so a column is as wide as its longest text suggests, within bounds, and the table scrolls sideways. */
-const CHARACTER_WIDTH = 7;
+const CHARACTER_WIDTH = 7 / 12;
 const COLUMN_WIDTH = { min: 64, max: 320 };
 
 function Table({ align, header, rows, context }: { align: readonly Align[]; header: Span[][]; rows: Span[][][]; context: Context }) {
+  const fontSize = useFontSizes();
   const { colors } = context;
   const columns = Math.max(header.length, ...rows.map((row) => row.length));
   const widths = Array.from({ length: columns }, (_, column) => {
     const longest = Math.max(0, ...[header, ...rows].map((row) => (row[column] ?? []).reduce((length, span) => length + span.text.length, 0)));
-    return Math.min(COLUMN_WIDTH.max, Math.max(COLUMN_WIDTH.min, longest * CHARACTER_WIDTH + spacing[4]));
+    return Math.min(COLUMN_WIDTH.max, Math.max(COLUMN_WIDTH.min, longest * CHARACTER_WIDTH * fontSize.sm + spacing[4]));
   });
   const row = (cells: Span[][], key: string, head: boolean) => (
     <View key={key} style={{ flexDirection: "row", borderTopWidth: head ? 0 : 1, borderColor: colors.border, backgroundColor: head ? colors.surface2 : undefined }}>
@@ -164,13 +169,14 @@ function Table({ align, header, rows, context }: { align: readonly Align[]; head
 
 /** Folded, as the forges show it. */
 function Details({ summary, blocks, context }: { summary: Span[]; blocks: Block[]; context: Context }) {
+  const fontSize = useFontSizes();
   const [open, setOpen] = useState(false);
   const { colors } = context;
   return (
     <View style={{ gap: spacing[2] }}>
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ flexDirection: "row", gap: spacing[2] }}>
-        <Text style={{ width: spacing[3], color: colors.foregroundMuted, fontSize: fontSize.base, lineHeight: leading(fontSize.base) }}>{open ? "▾" : "▸"}</Text>
-        <Text style={{ flex: 1, color: context.color, fontSize: fontSize.base, lineHeight: leading(fontSize.base) }}>
+        <Text style={{ width: spacing[3], color: colors.foregroundMuted, fontSize: fontSize.content, lineHeight: leading(fontSize.content) }}>{open ? "▾" : "▸"}</Text>
+        <Text style={{ flex: 1, color: context.color, fontSize: fontSize.content, lineHeight: leading(fontSize.content) }}>
           <Spans spans={summary} context={context} />
         </Text>
       </Pressable>
@@ -188,6 +194,7 @@ function Details({ summary, blocks, context }: { summary: Span[]; blocks: Block[
  * never wider than the pane; one it could not give is a link to open in the browser instead.
  */
 function DescriptionImage({ block, context }: { block: ImageBlock; context: Context }) {
+  const fontSize = useFontSizes();
   const { reviewId, colors } = context;
   const url = linkTarget(block.src, context.projectUrl);
   const getImage = useRpc(contracts.getDescriptionImage);

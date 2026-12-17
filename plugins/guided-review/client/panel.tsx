@@ -21,7 +21,8 @@ import { Navigator, useSelection } from "./navigator.tsx";
 import { ProgressContext, useProgress } from "./progress.tsx";
 import { FlatContext, Strip } from "./section.tsx";
 import { Header, Note, Sidebar } from "./sidebar.tsx";
-import { fontSize, leading, MAX_PANEL_WIDTH, spacing } from "./theme.ts";
+import { FontSizeContext } from "./font-size.ts";
+import { fontSizes, leading, MAX_PANEL_WIDTH, spacing } from "./theme.ts";
 import { onVisibleWidth } from "./visible-width.ts";
 
 const POLL_MS = 2_000;
@@ -47,6 +48,7 @@ export function GuidePanel({ workspaceId, theme, layout, navigation, openPanel }
     onSettled: () => void panel.refetch(),
   });
   const colors = theme.colors;
+  const fontSize = fontSizes(theme);
   const openAgent = navigation ? (agentId: string) => navigation.openAgent({ agentId }) : undefined;
   const progress = useProgress(
     panel.data?.status === "ready" ? panel.data.reviewId : null,
@@ -86,7 +88,7 @@ export function GuidePanel({ workspaceId, theme, layout, navigation, openPanel }
   // One element measures the panel whatever is drawn in it, so switching layouts never remounts what reports the width.
   const frame = (children?: React.ReactNode) => (
     <View onLayout={onVisibleWidth(setWidth)} style={{ flex: 1, backgroundColor: colors.surface0 }}>
-      {children}
+      <FontSizeContext.Provider value={fontSize}>{children}</FontSizeContext.Provider>
     </View>
   );
 

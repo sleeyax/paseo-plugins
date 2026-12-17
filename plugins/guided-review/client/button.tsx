@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, Text } from "react-native";
-import { fontSize, leading, radius, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, type Colors } from "./theme.ts";
 
 /**
  * The panel's one button: outlined, or filled with the accent when `primary`, the one action a step
@@ -22,6 +23,7 @@ export function Button({
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const fontSize = useFontSizes();
   const size = small ? fontSize.sm : fontSize.base;
   return (
     <Pressable

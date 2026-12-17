@@ -8,7 +8,7 @@ import * as contracts from "../shared/contracts.ts";
 import { PLUGIN_ICON, START_SCREEN_ID } from "../shared/identity.ts";
 import { INBOX_QUERY_KEY } from "./check-off.ts";
 import { attentionCount } from "./inbox-filter.ts";
-import { fontSize, leading } from "./theme.ts";
+import { fontSizes, leading } from "./theme.ts";
 
 /**
  * The row that opens the start screen, with how many listed reviews need the reviewer's attention.
@@ -18,6 +18,7 @@ export function StartSidebarItem({ theme, currentScreen, openScreen }: PluginSid
   const getInbox = useRpc(contracts.getInbox);
   const inbox = useQuery({ queryKey: INBOX_QUERY_KEY, queryFn: () => getInbox({}), staleTime: Infinity, refetchOnWindowFocus: false });
   const count = inbox.data ? attentionCount(inbox.data) : 0;
+  const fontSize = fontSizes(theme);
 
   return (
     <SidebarRow

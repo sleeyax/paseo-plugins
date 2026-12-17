@@ -9,7 +9,8 @@ import { layerTitle } from "./guide-entries.ts";
 import { StaleGuideBanner, type RegenerateControl } from "./head-check.tsx";
 import { ProgressSummary } from "./progress.tsx";
 import { Section } from "./section.tsx";
-import { fontSize, leading, radius, spacing } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing } from "./theme.ts";
 
 export type SidebarProps = {
   reviewId: string;
@@ -42,6 +43,7 @@ const STATE_LABELS = { open: "Open", closed: "Closed", merged: "Merged" } as con
 const FORGE_LABELS = { github: "GitHub", gitlab: "GitLab" } as const;
 
 export function Header({ header, theme }: { header: ReviewHeader; theme: PluginTheme }) {
+  const fontSize = useFontSizes();
   const colors = theme.colors;
   const stateColor = header.isDraft
     ? colors.foregroundMuted
@@ -73,5 +75,6 @@ export function Header({ header, theme }: { header: ReviewHeader; theme: PluginT
 }
 
 export function Note({ color, children }: { color: string; children: React.ReactNode }) {
+  const fontSize = useFontSizes();
   return <Text style={{ color, fontSize: fontSize.base, lineHeight: leading(fontSize.base) }}>{children}</Text>;
 }
