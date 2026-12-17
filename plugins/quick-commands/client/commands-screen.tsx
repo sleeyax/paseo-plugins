@@ -11,7 +11,7 @@ import { Button, IconButton } from "./button.tsx";
 import { CommandCard } from "./command-card.tsx";
 import { CommandEditor, type EditorTarget } from "./command-editor.tsx";
 import { ConfirmRun } from "./confirm-run.tsx";
-import { fontSize, iconSize, leading, radius, spacing, touchTarget } from "./theme.ts";
+import { fontSizes, iconSize, leading, radius, spacing, touchTarget } from "./theme.ts";
 
 const CLOCK_INTERVAL_MS = 30_000;
 const MAX_CONTENT_WIDTH = 720;
@@ -24,6 +24,7 @@ export type ScreenParams = { focus?: string; confirm?: string; at?: string };
 
 export function CommandsScreen({ theme, layout, params }: PluginScreenProps) {
   const colors = theme.colors;
+  const fontSize = fontSizes(theme);
   const toast = useToast();
   const [state, setState] = useState<contracts.HostState | null>(null);
   const subscription = useSubscription(contracts.watchHost, {}, setState);
@@ -151,6 +152,7 @@ function EditRow({
   onMove: (direction: -1 | 1) => void;
 }) {
   const colors = theme.colors;
+  const fontSize = fontSizes(theme);
   return (
     <View
       style={{
@@ -190,6 +192,7 @@ function EditRow({
 }
 
 function Notice({ theme, text }: { theme: PluginTheme; text: string }) {
+  const fontSize = fontSizes(theme);
   return (
     <View style={{ padding: spacing[4] }}>
       <Text style={{ color: theme.colors.foregroundMuted, fontSize: fontSize.base, lineHeight: leading(fontSize.base) }}>{text}</Text>

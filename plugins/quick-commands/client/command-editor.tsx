@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
 import { COMMAND_ICONS, commandIcon, type Command, type CommandIcon } from "../shared/commands.ts";
 import { Button } from "./button.tsx";
-import { fontSize, iconSize, leading, monospace, radius, spacing, touchTarget } from "./theme.ts";
+import { fontSizes, iconSize, leading, monospace, radius, spacing, touchTarget } from "./theme.ts";
 
 /** The command being edited, or a blank one with a fresh ID for a new command. */
 export type EditorTarget = { command: Command; isNew: boolean };
@@ -27,6 +27,7 @@ export function CommandEditor({
   onClose: () => void;
 }) {
   const colors = theme.colors;
+  const fontSize = fontSizes(theme);
   const [name, setName] = useState(target.command.name);
   const [command, setCommand] = useState(target.command.command);
   const [icon, setIcon] = useState<CommandIcon>(commandIcon(target.command));
@@ -123,6 +124,7 @@ export function CommandEditor({
 }
 
 function Field({ theme, label, hint, children }: { theme: PluginTheme; label: string; hint?: string; children: React.ReactNode }) {
+  const fontSize = fontSizes(theme);
   return (
     <View style={{ gap: spacing[1] }}>
       <Text style={{ color: theme.colors.foreground, fontSize: fontSize.base, lineHeight: leading(fontSize.base), fontWeight: "600" }}>{label}</Text>
