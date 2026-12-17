@@ -6,7 +6,7 @@ import { commandIcon, type Command } from "../shared/commands.ts";
 import type { LastRun } from "../shared/runs.ts";
 import { IconButton } from "./button.tsx";
 import { describeRun, type Tone } from "./run-status.ts";
-import { fontSize, iconSize, leading, monospace, radius, spacing, touchTarget } from "./theme.ts";
+import { fontSizes, iconSize, leading, monospace, radius, spacing, touchTarget } from "./theme.ts";
 
 const OUTPUT_MAX_HEIGHT = 240;
 
@@ -32,6 +32,7 @@ export function CommandCard({
   onToggleOutput: () => void;
 }) {
   const colors = theme.colors;
+  const fontSize = fontSizes(theme);
   const running = run?.status === "running";
   const status = describeRun(run, now);
   const toneColor = toneColors(theme)[status.tone];
@@ -94,12 +95,13 @@ export function CommandCard({
 
 function Output({ theme, lines, running }: { theme: PluginTheme; lines: string[]; running: boolean }) {
   const colors = theme.colors;
+  const fontSize = fontSizes(theme);
   const toast = useToast();
   const text = lines.join("\n");
   return (
     <View style={{ borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface0 }}>
       <ScrollView style={{ maxHeight: OUTPUT_MAX_HEIGHT }} contentContainerStyle={{ padding: spacing[3] }}>
-        <Text selectable style={{ color: lines.length > 0 ? colors.foreground : colors.foregroundMuted, fontFamily: monospace, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) }}>
+        <Text selectable style={{ color: lines.length > 0 ? colors.foreground : colors.foregroundMuted, fontFamily: monospace, fontSize: fontSize.code, lineHeight: leading(fontSize.code) }}>
           {lines.length > 0 ? text : running ? "Waiting for output…" : "No output."}
         </Text>
       </ScrollView>

@@ -18,7 +18,8 @@ import { AskAction } from "./ask-action.tsx";
 import { NodeCode } from "./diff-view.tsx";
 import { ItemCommentBox, NodeComments, OverviewComments, useCommentOnHold, useCommentOnRelease, type Selected } from "./drafts.tsx";
 import { GroupUnderstoodToggle, ProgressSummary, UnderstoodToggle, useCollapsed } from "./progress.tsx";
-import { fontSize, leading, radius, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, type Colors } from "./theme.ts";
 import { Button } from "./button.tsx";
 import { GuideText } from "./guide-text.tsx";
 import { HIGHLIGHTS_TEXT, useHighlight } from "./text-selection.ts";
@@ -200,6 +201,7 @@ export function NodeCard({
   code: React.ReactNode;
   collapsible?: boolean;
 }) {
+  const fontSize = useFontSizes();
   const files = coveredPaths(node);
   const { prose, text, selected } = useCardText({ kind: "node", nodeId: node.id });
   const [folded, setCollapsed] = useCollapsed({ kind: "node", nodeId: node.id });
@@ -353,6 +355,7 @@ export function FileEntry({
 }
 
 function FileLine({ colors, path, note }: { colors: Colors; path: string; note?: string }) {
+  const fontSize = useFontSizes();
   return (
     <Text style={{ color: colors.foreground, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) }}>
       {path}
@@ -404,6 +407,7 @@ export function Card({ colors, light, children }: { colors: Colors; light?: bool
 }
 
 function CollapseToggle({ colors, collapsed, onPress }: { colors: Colors; collapsed: boolean; onPress: () => void }) {
+  const fontSize = useFontSizes();
   return (
     <Pressable
       onPress={onPress}
@@ -426,6 +430,7 @@ function Collapsible({ collapsed, gap = spacing[2], children }: { collapsed: boo
 
 /** A group's heading, with the toggle that marks every one of its `subjects` understood at once. */
 function Heading({ colors, subjects, children }: { colors: Colors; subjects: readonly GuideSubject[]; children: string }) {
+  const fontSize = useFontSizes();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[2], marginTop: spacing[2] }}>
       <Text style={{ flex: 1, color: colors.foreground, fontSize: fontSize.lg, lineHeight: leading(fontSize.lg), fontWeight: "600" }}>{children}</Text>
@@ -435,6 +440,7 @@ function Heading({ colors, subjects, children }: { colors: Colors; subjects: rea
 }
 
 export function Label({ colors, children }: { colors: Colors; children: React.ReactNode }) {
+  const fontSize = useFontSizes();
   return (
     <Text
       selectable={HIGHLIGHTS_TEXT}
@@ -520,6 +526,7 @@ function Body({
   item?: Item;
   children: React.ReactNode;
 }) {
+  const fontSize = useFontSizes();
   const { ref, onLongPress, box } = useItem(item, colors);
   return (
     <>
@@ -527,7 +534,7 @@ function Body({
         ref={ref}
         selectable={HIGHLIGHTS_TEXT}
         onLongPress={onLongPress}
-        style={{ color: color ?? (muted ? colors.foregroundMuted : colors.foreground), fontSize: fontSize.base, lineHeight: leading(fontSize.base) }}
+        style={{ color: color ?? (muted ? colors.foregroundMuted : colors.foreground), fontSize: fontSize.content, lineHeight: leading(fontSize.content) }}
       >
         {children}
       </Text>
@@ -538,16 +545,17 @@ function Body({
 
 /** A `sub` is a muted point nested under the bullet, part of the same item. */
 function Bullet({ colors, item, sub, children }: { colors: Colors; item?: Item; sub?: React.ReactNode; children: React.ReactNode }) {
+  const fontSize = useFontSizes();
   const { ref, onLongPress, box } = useItem(item, colors);
   return (
     <>
       <View ref={ref} style={{ flexDirection: "row", gap: spacing[2] }}>
-        <Text style={{ color: colors.foregroundMuted, fontSize: fontSize.base, lineHeight: leading(fontSize.base) }}>•</Text>
+        <Text style={{ color: colors.foregroundMuted, fontSize: fontSize.content, lineHeight: leading(fontSize.content) }}>•</Text>
         <View style={{ flex: 1, gap: spacing[1] }}>
           <Text
             selectable={HIGHLIGHTS_TEXT}
             onLongPress={onLongPress}
-            style={{ color: colors.foreground, fontSize: fontSize.base, lineHeight: leading(fontSize.base) }}
+            style={{ color: colors.foreground, fontSize: fontSize.content, lineHeight: leading(fontSize.content) }}
           >
             {children}
           </Text>
@@ -571,6 +579,7 @@ function Bullet({ colors, item, sub, children }: { colors: Colors; item?: Item; 
 }
 
 export function Link({ colors, label, onPress }: { colors: Colors; label: string; onPress: () => void }) {
+  const fontSize = useFontSizes();
   return (
     <Pressable onPress={onPress} accessibilityRole="link">
       <Text style={{ color: colors.accent, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) }}>{label}</Text>

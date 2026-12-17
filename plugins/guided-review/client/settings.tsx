@@ -8,7 +8,7 @@ import * as contracts from "../shared/contracts.ts";
 import { PLUGIN_ID } from "../shared/identity.ts";
 import { settingsDocument } from "../shared/settings.ts";
 import { GuideAgentSettings } from "./guide-agent-settings.tsx";
-import { fontSize, leading, spacing } from "./theme.ts";
+import { fontSizes, leading, spacing } from "./theme.ts";
 
 type Saved = Extract<SettingsState<typeof settingsDocument.schema>, { status: "ready" }>;
 
@@ -16,12 +16,12 @@ export function GuidedReviewSettings({ theme }: PluginSurfaceProps) {
   const settings = useSettings(settingsDocument);
 
   if (settings.status === "loading") {
-    return <Note color={theme.colors.foregroundMuted}>Reading the settings…</Note>;
+    return <Note theme={theme} color={theme.colors.foregroundMuted}>Reading the settings…</Note>;
   }
   if (settings.status !== "ready") {
     return (
       <SettingsSection title="Settings">
-        <Note color={theme.colors.statusDanger}>{settings.error}</Note>
+        <Note theme={theme} color={theme.colors.statusDanger}>{settings.error}</Note>
         <SettingsCard>
           <SettingsAction label="Read them again" actionLabel="Reload" onPress={() => void settings.reload()} />
           {settings.status === "invalid" ? (
@@ -93,7 +93,7 @@ function ForgeClis({ theme, settings }: { theme: PluginSurfaceProps["theme"]; se
           }}
         />
       </SettingsCard>
-      <Note color={theme.colors.foregroundMuted}>
+      <Note theme={theme} color={theme.colors.foregroundMuted}>
         The daemon runs gh and glab with its own PATH, which is often shorter than your shell's. If a start says one
         could not run, put the output of `command -v gh` or `command -v glab` here. Both use the logins you already
         have.
@@ -102,7 +102,8 @@ function ForgeClis({ theme, settings }: { theme: PluginSurfaceProps["theme"]; se
   );
 }
 
-function Note({ color, children }: { color: string; children: React.ReactNode }) {
+function Note({ theme, color, children }: { theme: PluginSurfaceProps["theme"]; color: string; children: React.ReactNode }) {
+  const fontSize = fontSizes(theme);
   return (
     <Text style={{ color, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm), marginTop: spacing[2] }}>{children}</Text>
   );
@@ -118,7 +119,7 @@ function SyntaxThemeSetting({ theme, settings }: { theme: PluginSurfaceProps["th
   });
   return (
     <SettingsSection title="Diffs">
-      {themes.isError ? <Note color={theme.colors.statusDanger}>{themes.error instanceof Error ? themes.error.message : String(themes.error)}</Note> : null}
+      {themes.isError ? <Note theme={theme} color={theme.colors.statusDanger}>{themes.error instanceof Error ? themes.error.message : String(themes.error)}</Note> : null}
       <SettingsCard>
         <SettingsSelect
           label="Syntax theme"

@@ -6,7 +6,8 @@ import { isUnderstood, type GuideProgress } from "../shared/progress.ts";
 import { DESCRIPTION_KEY, draftCounts, FINISH_KEY, ISSUES_KEY, OVERVIEW_KEY, resolveSelection, type Entry, type EntryGroup } from "./guide-entries.ts";
 import { plainText } from "./inline-markdown.ts";
 import { ProgressContext } from "./progress.tsx";
-import { fontSize, leading, radius, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, type Colors } from "./theme.ts";
 
 /**
  * The entry the detail pane shows, and the way to show another. It starts where `startEntry` says,
@@ -34,6 +35,7 @@ export type NavigatorProps = {
 
 /** The guide as a tree: its issues, the description and the overview, then each group with its entries, each with its understood tick and its number of drafts. */
 export function Navigator({ groups, selected, select, drafts, descriptionEdited, issues, colors }: NavigatorProps) {
+  const fontSize = useFontSizes();
   const progress = useContext(ProgressContext)?.progress ?? null;
   const counts = draftCounts(groups, drafts);
   /** The groups the reviewer folded or unfolded themselves; any other folds once every entry in it is understood. */
@@ -93,6 +95,7 @@ export function Navigator({ groups, selected, select, drafts, descriptionEdited,
 }
 
 function EntryTitle({ entry, colors }: { entry: Entry; colors: Colors }) {
+  const fontSize = useFontSizes();
   const muted = { color: colors.foregroundMuted, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) };
   if (entry.kind === "node") {
     return (
@@ -151,6 +154,7 @@ function Row({
 }
 
 function Title({ colors, strong, children }: { colors: Colors; strong?: boolean; children: React.ReactNode }) {
+  const fontSize = useFontSizes();
   return (
     <Text
       numberOfLines={1}
@@ -162,6 +166,7 @@ function Title({ colors, strong, children }: { colors: Colors; strong?: boolean;
 }
 
 function Count({ colors, count }: { colors: Colors; count: number | undefined }) {
+  const fontSize = useFontSizes();
   if (count === undefined) return null;
   return (
     <View
@@ -178,6 +183,7 @@ function Count({ colors, count }: { colors: Colors; count: number | undefined })
  * heading's, so either shows the other's write as pending.
  */
 function Tick({ colors, place, subjects, label }: { colors: Colors; place: string; subjects: readonly GuideSubject[]; label: string }) {
+  const fontSize = useFontSizes();
   const control = useContext(ProgressContext);
   if (control === null || control.progress === null) return null;
   const { progress } = control;

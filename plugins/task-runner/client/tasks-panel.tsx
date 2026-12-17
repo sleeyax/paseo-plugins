@@ -10,6 +10,7 @@ import { settingsDocument } from "../shared/settings.ts";
 import { isRunActive, type NxStatus, type RunState, type Task } from "../shared/task.ts";
 import { buildSections, type TaskSection } from "./task-list.ts";
 import { TaskRow, type TaskActions } from "./task-row.tsx";
+import { fontSizes, type FontSizes } from "./theme.ts";
 
 type Colors = PluginTheme["colors"];
 
@@ -22,15 +23,15 @@ const GROUP_GUIDE_INSET = GROUP_HEADER_PADDING + CHEVRON_SIZE / 2 - 1;
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-function LinkButton({ colors, label, onPress }: { colors: Colors; label: string; onPress: () => void }) {
+function LinkButton({ colors, fontSize, label, onPress }: { colors: Colors; fontSize: FontSizes; label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress}>
-      <Text style={{ color: colors.accent, fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: colors.accent, fontSize: fontSize.sm }}>{label}</Text>
     </Pressable>
   );
 }
 
-function NxNotice({ colors, status, onChange }: { colors: Colors; status: NxStatus; onChange: (enabled: boolean) => void }) {
+function NxNotice({ colors, fontSize, status, onChange }: { colors: Colors; fontSize: FontSizes; status: NxStatus; onChange: (enabled: boolean) => void }) {
   const text = {
     off: "Targets inferred by Nx plugins are hidden.",
     loading: "Loading inferred targets…",
@@ -39,14 +40,15 @@ function NxNotice({ colors, status, onChange }: { colors: Colors; status: NxStat
   }[status.inferred];
   return (
     <View style={{ gap: 4, paddingHorizontal: 8, paddingVertical: 6 }}>
-      <Text style={{ color: status.inferred === "failed" ? colors.statusWarning : colors.foregroundMuted, fontSize: 12 }}>{text}</Text>
-      {status.inferred === "off" ? <LinkButton colors={colors} label="Load inferred targets (runs this repo's nx)" onPress={() => onChange(true)} /> : <LinkButton colors={colors} label="Use files only" onPress={() => onChange(false)} />}
+      <Text style={{ color: status.inferred === "failed" ? colors.statusWarning : colors.foregroundMuted, fontSize: fontSize.sm }}>{text}</Text>
+      {status.inferred === "off" ? <LinkButton colors={colors} fontSize={fontSize} label="Load inferred targets (runs this repo's nx)" onPress={() => onChange(true)} /> : <LinkButton colors={colors} fontSize={fontSize} label="Use files only" onPress={() => onChange(false)} />}
     </View>
   );
 }
 
 export function TasksPanel({ theme, layout, workspaceId, revision }: PluginWorkspacePanelProps) {
   const { colors } = theme;
+  const fontSize = fontSizes(theme);
   const search = useRef<NativeTextInput>(null);
   const [searchFocused, setSearchFocused] = useState(false);
   const [selected, setSelected] = useState(0);
@@ -143,7 +145,7 @@ export function TasksPanel({ theme, layout, workspaceId, revision }: PluginWorks
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: section.open }} onPress={() => toggleSection(section.key)} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: GROUP_HEADER_PADDING, paddingVertical: 4 }}>
         <Icon name={section.open ? "ChevronDown" : "ChevronRight"} size={CHEVRON_SIZE} color={colors.foregroundMuted} />
         {section.key === "recent" ? <Icon name="History" size={CHEVRON_SIZE - 1} color={colors.foregroundMuted} /> : null}
-        <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.foregroundMuted, fontSize: 12, fontWeight: "600" }}>
+        <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.foregroundMuted, fontSize: fontSize.sm, fontWeight: "600" }}>
           {section.title}
         </Text>
       </Pressable>
@@ -151,16 +153,16 @@ export function TasksPanel({ theme, layout, workspaceId, revision }: PluginWorks
   };
 
   const body = () => {
-    if (tasks.isPending) return <Text style={{ color: colors.foregroundMuted, padding: 8 }}>Scanning…</Text>;
-    if (tasks.isError) return <Text style={{ color: colors.statusDanger, padding: 8 }}>{message(tasks.error)}</Text>;
-    if (tasks.data.kind === "unsupported") return <Text style={{ color: colors.foregroundMuted, padding: 8 }}>{tasks.data.message}</Text>;
+    if (tasks.isPending) return <Text style={{ color: colors.foregroundMuted, fontSize: fontSize.base, padding: 8 }}>Scanning…</Text>;
+    if (tasks.isError) return <Text style={{ color: colors.statusDanger, fontSize: fontSize.base, padding: 8 }}>{message(tasks.error)}</Text>;
+    if (tasks.data.kind === "unsupported") return <Text style={{ color: colors.foregroundMuted, fontSize: fontSize.base, padding: 8 }}>{tasks.data.message}</Text>;
 
     const { nx, tasks: all } = tasks.data;
     return (
       <>
-        {nx !== null ? <NxNotice colors={colors} status={nx} onChange={(enabled) => void setInferredTargets(enabled)} /> : null}
-        {all.length === 0 ? <Text style={{ color: colors.foregroundMuted, padding: 8 }}>No tasks found in package.json, a Makefile, Nx or .vscode/tasks.json.</Text> : null}
-        {all.length > 0 && sections.length === 0 ? <Text style={{ color: colors.foregroundMuted, padding: 8 }}>No tasks match.</Text> : null}
+        {nx !== null ? <NxNotice colors={colors} fontSize={fontSize} status={nx} onChange={(enabled) => void setInferredTargets(enabled)} /> : null}
+        {all.length === 0 ? <Text style={{ color: colors.foregroundMuted, fontSize: fontSize.base, padding: 8 }}>No tasks found in package.json, a Makefile, Nx or .vscode/tasks.json.</Text> : null}
+        {all.length > 0 && sections.length === 0 ? <Text style={{ color: colors.foregroundMuted, fontSize: fontSize.base, padding: 8 }}>No tasks match.</Text> : null}
         {sections.map((section) => (
           <View key={section.key}>
             {sectionHeader(section)}
@@ -170,6 +172,7 @@ export function TasksPanel({ theme, layout, workspaceId, revision }: PluginWorks
                   <TaskRow
                     key={task.id}
                     colors={colors}
+                    fontSize={fontSize}
                     task={task}
                     groupName={showGroup ? task.group : null}
                     highlighted={index === highlighted}
@@ -206,7 +209,7 @@ export function TasksPanel({ theme, layout, workspaceId, revision }: PluginWorks
           placeholder="Search tasks"
           placeholderTextColor={colors.foregroundMuted}
           accessibilityLabel="Search tasks"
-          style={{ flex: 1, minWidth: 0, color: colors.foreground, backgroundColor: colors.surface2, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4, fontSize: 13 }} />
+          style={{ flex: 1, minWidth: 0, color: colors.foreground, backgroundColor: colors.surface2, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4, fontSize: fontSize.base }} />
         <Pressable accessibilityRole="button" accessibilityLabel="Refresh tasks" onPress={rescan} hitSlop={4} style={{ padding: 4 }}>
           <Icon name="RefreshCw" size={15} color={colors.foregroundMuted} />
         </Pressable>

@@ -9,7 +9,8 @@ import { NodeCode } from "./diff-view.tsx";
 import { DESCRIPTION_KEY, FINISH_KEY, ISSUES_KEY, nextNotUnderstood, OVERVIEW_KEY, stepEntry, type Entry, type EntryGroup } from "./guide-entries.ts";
 import { Card, FileEntry, Link, NodeCard, Overview, UnsortedNote } from "./guide-view.tsx";
 import { ProgressContext } from "./progress.tsx";
-import { fontSize, leading, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, spacing, type Colors } from "./theme.ts";
 
 export type DetailProps = {
   reviewId: string;
@@ -34,6 +35,7 @@ export type DetailProps = {
  * in it and where it was scrolled to are still there when the reviewer comes back.
  */
 export function Detail({ reviewId, agentId, guide, groups, selected, select, theme, openAgent, finish, description, issues }: DetailProps) {
+  const fontSize = useFontSizes();
   const colors = theme.colors;
   const titles = new Map(guide.nodes.map((node) => [node.id, node.title]));
   const visited = useRef(new Set<string>());

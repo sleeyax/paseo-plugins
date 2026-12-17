@@ -9,7 +9,8 @@ import { useHeadCheck } from "./head-check.tsx";
 import { parseMarkdown } from "./markdown.ts";
 import { MarkdownView } from "./markdown-view.tsx";
 import { shownDescription } from "./shown-description.ts";
-import { fontSize, leading, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, type Colors } from "./theme.ts";
 
 /** The description read with the guide at `headSha`, which only Regenerate changes. */
 function useDescription(reviewId: string | null, headSha: string | null) {
@@ -31,6 +32,7 @@ export function useDescriptionEdited(reviewId: string | null, headSha: string | 
 
 /** The PR/MR description in full, as the author wrote it; there is nothing to mark or comment on in it. */
 export function DescriptionCard({ reviewId, headSha, colors }: { reviewId: string; headSha: string; colors: Colors }) {
+  const fontSize = useFontSizes();
   const query = useDescription(reviewId, headSha);
   const description = query.data;
   const head = useHeadCheck(reviewId);

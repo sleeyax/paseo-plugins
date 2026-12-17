@@ -10,7 +10,8 @@ import { isUnderstood, type GuideProgress, type Tally } from "../shared/progress
 import { EntryLinksContext } from "./entry-links.ts";
 import { firstOpenInGroup, nextNotUnderstood, OVERVIEW_KEY } from "./guide-entries.ts";
 import { Section } from "./section.tsx";
-import { fontSize, leading, radius, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, type Colors } from "./theme.ts";
 
 /**
  * The panel's side of "understood": the reviewer's progress through the guide it shows, the toggle
@@ -98,6 +99,7 @@ export function GroupUnderstoodToggle({ group, subjects, colors }: { group: stri
 }
 
 function MarkToggle({ place, subjects, label, colors }: { place: string; subjects: readonly GuideSubject[]; label: string; colors: Colors }) {
+  const fontSize = useFontSizes();
   const control = useContext(ProgressContext);
   if (control === null || control.progress === null || subjects.length === 0) return null;
   const { progress } = control;
@@ -132,6 +134,7 @@ function MarkToggle({ place, subjects, label, colors }: { place: string; subject
 
 /** Progress through the guide trunk first: each layer from the foundations up, then Tests, Documentation, Supporting, Unsorted, other change requests' files and overall. */
 export function ProgressSummary({ colors, layerTitle, forge }: { colors: Colors; layerTitle: (layer: number) => string; forge: "github" | "gitlab" }) {
+  const fontSize = useFontSizes();
   const progress = useContext(ProgressContext)?.progress ?? null;
   const links = useContext(EntryLinksContext);
   if (progress === null) return null;
@@ -167,6 +170,7 @@ export function ProgressSummary({ colors, layerTitle, forge }: { colors: Colors;
 }
 
 function Row({ colors, label, tally, strong, onPress }: { colors: Colors; label: string; tally: Tally; strong?: boolean; onPress?: (() => void) | undefined }) {
+  const fontSize = useFontSizes();
   const done = tally.total > 0 && tally.understood === tally.total;
   const size = strong ? fontSize.base : fontSize.sm;
   const text = { fontSize: size, lineHeight: leading(size), fontWeight: strong ? ("600" as const) : ("400" as const) };

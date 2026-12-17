@@ -51,7 +51,8 @@ import { useInboxPreferences, type InboxPreferencesControl } from "./inbox-prefe
 import { NewReview } from "./new-review.tsx";
 import { describePreparing, describeProgress } from "./start-progress.ts";
 import { useReviewStarts, type Pasted, type ReviewStarts } from "./start-review.ts";
-import { fontSize, leading, radius, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, type Colors } from "./theme.ts";
 import { onVisibleWidth } from "./visible-width.ts";
 
 const FORGE_NAMES = { github: "GitHub", gitlab: "GitLab" } as const;
@@ -135,6 +136,7 @@ export function ReviewInbox({ colors, compact, openPanel }: { colors: Colors; co
 
 /** The two tabs as one switch, each with how many it lists. */
 function TabSwitch({ colors, tab, setTab, inbox }: { colors: Colors; tab: InboxTab; setTab: (tab: InboxTab) => void; inbox: Inbox | undefined }) {
+  const fontSize = useFontSizes();
   return (
     <View
       accessibilityRole="tablist"
@@ -380,6 +382,7 @@ function Toolbar<State extends string>({
   setQuery: (query: string) => void;
   searchHint: string;
 }) {
+  const fontSize = useFontSizes();
   return (
     <View style={{ gap: spacing[2] }}>
       <TextInput
@@ -434,6 +437,7 @@ function Divider({ colors }: { colors: Colors }) {
 }
 
 function Chip({ colors, label, selected, onPress }: { colors: Colors; label: string; selected: boolean; onPress: () => void }) {
+  const fontSize = useFontSizes();
   return (
     <Pressable
       onPress={onPress}
@@ -455,6 +459,7 @@ function Chip({ colors, label, selected, onPress }: { colors: Colors; label: str
 }
 
 function Note({ colors, text, tone }: { colors: Colors; text: string; tone?: "danger" }) {
+  const fontSize = useFontSizes();
   return (
     <Text style={{ color: tone === "danger" ? colors.statusDanger : colors.foregroundMuted, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) }}>
       {text}
@@ -542,6 +547,7 @@ function reviewersOf(item: AuthoredInboxItem): Tinted[] {
 
 /** Each reviewer in their own tint, as many as fit on two lines. */
 function ReviewersCell({ colors, reviewers }: { colors: Colors; reviewers: Tinted[] }) {
+  const fontSize = useFontSizes();
   if (reviewers.length === 0) return <Cell colors={colors} text="—" color="foregroundMuted" />;
   return (
     <Text numberOfLines={2} style={{ color: colors.foregroundMuted, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) }}>
@@ -742,6 +748,7 @@ function tableWidth<Item, Column extends string>(specs: Record<Column, ColumnSpe
 }
 
 function Cell({ colors, text, color, lines = 1 }: { colors: Colors; text: string; color?: keyof Colors; lines?: number }) {
+  const fontSize = useFontSizes();
   return (
     <Text numberOfLines={lines} style={{ color: colors[color ?? "foreground"], fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) }}>
       {text}
@@ -756,6 +763,7 @@ function TintedCell({ colors, value }: { colors: Colors; value: Tinted | null })
 
 /** The change request's number as its forge writes it, linking to it there. */
 function NumberLink({ colors, item }: { colors: Colors; item: Row }) {
+  const fontSize = useFontSizes();
   return (
     <ExternalLink href={item.url} accessibilityLabel={`Open ${numberLabel(item.forge, item.number)} on ${FORGE_NAMES[item.forge]}`}>
       <Text style={{ color: colors.accent, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) }}>{numberLabel(item.forge, item.number)}</Text>
@@ -764,6 +772,7 @@ function NumberLink({ colors, item }: { colors: Colors; item: Row }) {
 }
 
 function Title({ colors, item }: { colors: Colors; item: Row }) {
+  const fontSize = useFontSizes();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing[1] }}>
       {item.isDraft ? <Badge colors={colors} text="Draft" /> : null}
@@ -775,6 +784,7 @@ function Title({ colors, item }: { colors: Colors; item: Row }) {
 }
 
 function Badge({ colors, text }: { colors: Colors; text: string }) {
+  const fontSize = useFontSizes();
   return (
     <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: spacing[1] }}>
       <Text style={{ color: colors.foregroundMuted, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) }}>{text}</Text>
@@ -786,6 +796,7 @@ function Badge({ colors, text }: { colors: Colors; text: string }) {
 const DIMMED = 0.5;
 
 function CheckOffBox({ colors, item }: { colors: Colors; item: ListedItem }) {
+  const fontSize = useFontSizes();
   const { toggle } = useContext(CheckOffContext);
   const checked = item.checkedOff;
   return (
@@ -864,6 +875,7 @@ function PastedRows({ colors, starts, shown }: { colors: Colors; starts: ReviewS
 }
 
 function PastedRow({ colors, entry, starts }: { colors: Colors; entry: Pasted; starts: ReviewStarts }) {
+  const fontSize = useFontSizes();
   // Not read yet, as just after the list was read again; null once read is a start this daemon lost.
   const local = starts.local(entry.reviewId, undefined);
   const header = local?.header ?? null;
@@ -922,6 +934,7 @@ function Table<Item extends Row, Column extends string>({
   change: (update: Pick<ListFilters<string>, "sort">) => void;
   starts: ReviewStarts;
 }) {
+  const fontSize = useFontSizes();
   const now = new Date();
   const { dimmed } = useContext(CheckOffContext);
   const columns = shown.map((id) => ({ id, ...specs[id] }));
@@ -1002,6 +1015,7 @@ function Card<Item extends Row, Column extends string>({
   tinted: readonly Column[];
   starts: ReviewStarts;
 }) {
+  const fontSize = useFontSizes();
   const now = new Date();
   const { dimmed } = useContext(CheckOffContext);
   const shown = columns.map((column) => specs[column]);

@@ -21,7 +21,7 @@ import { useCountdownTick } from "./countdown-tick.ts";
 import { ListField, NumberField, TextField } from "./fields.tsx";
 import { PreviewModal } from "./preview-modal.tsx";
 import { type StateStore, useHostState } from "./state-store.ts";
-import { fontSize, leading, spacing } from "./theme.ts";
+import { fontSizes, leading, spacing } from "./theme.ts";
 
 const KIND_ROWS: ReadonlyArray<{ kind: WorkspaceKind; label: string; hint: string }> = [
   { kind: "paseo_worktree", label: "Worktrees Paseo created", hint: "Archiving deletes the worktree directory. The branch stays." },
@@ -50,6 +50,7 @@ export function createSettingsScreen(store: StateStore) {
     const nextSweepAt = settings.status === "ready" && settings.values.autoSweep ? (state?.schedule?.nextSweepAt ?? null) : null;
     useCountdownTick(nextSweepAt ? "minute" : null);
     const closePreview = useCallback(() => setPreviewing(false), []);
+    const fontSize = fontSizes(theme);
     const muted = { color: theme.colors.foregroundMuted, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) } as const;
 
     if (settings.status === "loading") return <Text style={muted}>Loading…</Text>;

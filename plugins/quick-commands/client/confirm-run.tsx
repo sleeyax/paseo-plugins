@@ -4,7 +4,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import type { Command } from "../shared/commands.ts";
 import { Button } from "./button.tsx";
-import { fontSize, iconSize, leading, monospace, radius, spacing } from "./theme.ts";
+import { fontSizes, iconSize, leading, monospace, radius, spacing } from "./theme.ts";
 
 export function ConfirmRun({
   theme,
@@ -18,6 +18,7 @@ export function ConfirmRun({
   onClose: () => void;
 }) {
   const colors = theme.colors;
+  const fontSize = fontSizes(theme);
   return (
     <Modal
       title={`Run ${command.name}?`}
@@ -27,7 +28,7 @@ export function ConfirmRun({
     >
       <Modal.Content>
         <View style={{ padding: spacing[3], borderRadius: radius.md, backgroundColor: colors.surface2 }}>
-          <Text selectable style={{ color: colors.foreground, fontFamily: monospace, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) }}>
+          <Text selectable style={{ color: colors.foreground, fontFamily: monospace, fontSize: fontSize.code, lineHeight: leading(fontSize.code) }}>
             {command.command}
           </Text>
         </View>

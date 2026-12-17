@@ -46,15 +46,33 @@ test("keeps the workspace that places an agent in a project", () => {
   const agents = toAgentActivities(agentEntries);
   assert.deepEqual(
     agents.filter((agent) => agent.running),
-    [{ workspaceId: "wks_dfd1cd899bcb5185", running: true, needsAttention: false }],
+    [{ workspaceId: "wks_dfd1cd899bcb5185", running: true, waiting: false, needsAttention: false }],
   );
 });
 
 test("reads an agent waiting on the user", () => {
   const waiting = [{ agent: { status: "idle", requiresAttention: true, workspaceId: "wks_a" } }];
   assert.deepEqual(toAgentActivities(waiting), [
-    { workspaceId: "wks_a", running: false, needsAttention: true },
+    { workspaceId: "wks_a", running: false, waiting: false, needsAttention: true },
   ]);
+});
+
+test("reads an idle agent with something to wait on as waiting", () => {
+  const agents = [
+    { agent: { status: "idle", waitingOn: 2, workspaceId: "wks_a" } },
+    { agent: { status: "idle", waitingOn: 0, backgroundWork: { count: 1 }, workspaceId: "wks_b" } },
+    { agent: { status: "idle", backgroundWork: { count: 1 }, workspaceId: "wks_c" } },
+    { agent: { status: "idle", backgroundWork: { count: 2, runningCount: 0 }, workspaceId: "wks_d" } },
+    { agent: { status: "running", waitingOn: 1, workspaceId: "wks_e" } },
+  ];
+  assert.deepEqual(
+    toAgentActivities(agents).map((agent) => [agent.workspaceId, agent.waiting]),
+    [["wks_a", true], ["wks_b", false], ["wks_c", true], ["wks_d", false], ["wks_e", false]],
+  );
+});
+
+test("reads a waiting workspace as waiting", () => {
+  assert.equal(toWorkspaceActivity({ projectRootPath: "/home/dev/thing", status: "waiting" })?.status, "waiting");
 });
 
 test("ignores archived and closed agents", () => {

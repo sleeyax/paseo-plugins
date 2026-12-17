@@ -5,7 +5,8 @@ import { Button } from "./button.tsx";
 import { GrowingTextInput } from "./growing-text-input.tsx";
 import { pastedUrls } from "./pasted-urls.ts";
 import type { ReviewStarts } from "./start-review.ts";
-import { fontSize, leading, radius, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, type Colors } from "./theme.ts";
 
 type Rejected = { url: string; message: string };
 
@@ -14,6 +15,7 @@ type Rejected = { url: string; message: string };
  * The URLs turned down stay in the box with the reasons under it; the dialog closes once none are left.
  */
 export function NewReview({ colors, starts }: { colors: Colors; starts: ReviewStarts }) {
+  const fontSize = useFontSizes();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [rejected, setRejected] = useState<Rejected[]>([]);

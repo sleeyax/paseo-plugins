@@ -97,3 +97,9 @@ test("measures and tints", () => {
   assert.equal(isDarkColor({ r: 250, g: 250, b: 250 }), false);
   assert.equal(alpha("#18181b", 0.4), "rgba(24, 24, 27, 0.4)");
 });
+
+test("takes the font sizes the app scales, and Paseo's defaults from an app that sends none", () => {
+  assert.deepEqual(derivePalette({ colors: ZINC_DARK }).fontSize, { sm: 12, base: 14 });
+  const scaled = { sm: 14, base: 16, lg: 18, xl: 20, "2xl": 22, "3xl": 24, "4xl": 28, content: 17, code: 14 };
+  assert.deepEqual(derivePalette({ colors: ZINC_DARK, fontSize: scaled }).fontSize, { sm: 14, base: 16 });
+});

@@ -3,7 +3,8 @@ import React from "react";
 import { ScrollView, View } from "react-native";
 import { ReviewInbox } from "./inbox.tsx";
 import { goingToPanel } from "./open-panel.ts";
-import { MAX_PANEL_WIDTH, spacing } from "./theme.ts";
+import { FontSizeContext } from "./font-size.ts";
+import { fontSizes, MAX_PANEL_WIDTH, spacing } from "./theme.ts";
 
 /**
  * Where a review is started, opened from the sidebar: one picked from the review list, or a PR or MR URL pasted into its New review dialog.
@@ -17,7 +18,9 @@ export function createStartScreen(openPanel: (workspaceId: string) => void) {
         contentContainerStyle={{ padding: layout.compact ? spacing[3] : spacing[4], paddingTop: spacing[6] }}
       >
         <View style={{ width: "100%", maxWidth: MAX_PANEL_WIDTH, alignSelf: "center" }}>
-          <ReviewInbox colors={theme.colors} compact={layout.compact} openPanel={goingToPanel(openPanel, navigation)} />
+          <FontSizeContext.Provider value={fontSizes(theme)}>
+            <ReviewInbox colors={theme.colors} compact={layout.compact} openPanel={goingToPanel(openPanel, navigation)} />
+          </FontSizeContext.Provider>
         </View>
       </ScrollView>
     );

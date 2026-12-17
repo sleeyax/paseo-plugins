@@ -2,7 +2,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { TextInput } from "@getpaseo/plugin/client/ui";
 import React from "react";
 import { Platform } from "react-native";
-import { fontSize, leading, radius, spacing } from "./theme.ts";
+import { fontSizes, leading, radius, spacing } from "./theme.ts";
 
 const MONOSPACE = Platform.select({ ios: "Menlo", default: "monospace" });
 
@@ -18,6 +18,7 @@ export function JsonBox({
   onChangeText?: (text: string) => void;
   placeholder?: string;
 }) {
+  const { code } = fontSizes(theme);
   return (
     <TextInput
       multiline
@@ -40,8 +41,8 @@ export function JsonBox({
         backgroundColor: theme.colors.surface1,
         color: theme.colors.foreground,
         fontFamily: MONOSPACE,
-        fontSize: fontSize.sm,
-        lineHeight: leading(fontSize.sm),
+        fontSize: code,
+        lineHeight: leading(code),
         textAlignVertical: "top",
       }}
     />

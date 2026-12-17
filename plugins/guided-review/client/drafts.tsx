@@ -13,7 +13,8 @@ import { EntryLinksContext } from "./entry-links.ts";
 import { Section, useFlat } from "./section.tsx";
 import { draftEntry } from "./guide-entries.ts";
 import { HIGHLIGHTS_TEXT } from "./text-selection.ts";
-import { fontSize, leading, radius, spacing, type Colors } from "./theme.ts";
+import { useFontSizes } from "./font-size.ts";
+import { leading, radius, spacing, type Colors } from "./theme.ts";
 import { Button } from "./button.tsx";
 
 /**
@@ -262,6 +263,7 @@ export function DraftCard({
   /** Selects the entry the draft was written from, which its place line then links to. */
   onShow?: (() => void) | undefined;
 }) {
+  const fontSize = useFontSizes();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -315,7 +317,7 @@ export function DraftCard({
         <Text style={{ ...small, color: colors.foregroundMuted }}>{where}</Text>
       )}
       {draft.quote ? <Quote colors={colors} text={draft.quote.text} earlier={draft.quote.earlier} /> : null}
-      <Text selectable style={{ color: colors.foreground, fontSize: fontSize.base, lineHeight: leading(fontSize.base) }}>
+      <Text selectable style={{ color: colors.foreground, fontSize: fontSize.content, lineHeight: leading(fontSize.content) }}>
         {draft.body}
       </Text>
       {error ? <Text style={{ ...small, color: colors.statusDanger }}>{error}</Text> : null}
@@ -494,6 +496,7 @@ export function useCommentOnRelease(from: CommentOrigin): ((released: Selected) 
 
 /** Opens on press-in: pressing anywhere clears the selection, which hides this link before a press could end. */
 function CommentOnSelection({ colors, onOpen }: { colors: Colors; onOpen: () => void }) {
+  const fontSize = useFontSizes();
   return (
     <Pressable onPressIn={onOpen} accessibilityRole="button" hitSlop={4} style={{ alignSelf: "flex-start" }}>
       <Text style={{ color: colors.accent, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm), fontWeight: "600" }}>Comment on selection</Text>
@@ -503,6 +506,7 @@ function CommentOnSelection({ colors, onOpen }: { colors: Colors; onOpen: () => 
 
 /** Every draft of the review, grouped by the node it was written from, above the guide. */
 export function DraftsSection({ control, colors }: { control: DraftsControl; colors: Colors }) {
+  const fontSize = useFontSizes();
   const links = useContext(EntryLinksContext);
   const flat = useFlat();
   const showOf = (draft: LinkedDraft) => {
@@ -563,6 +567,7 @@ export function DraftsSection({ control, colors }: { control: DraftsControl; col
 }
 
 export function TextLink({ colors, label, onPress }: { colors: Colors; label: string; onPress: () => void }) {
+  const fontSize = useFontSizes();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" hitSlop={4}>
       <Text style={{ color: colors.accent, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) }}>{label}</Text>

@@ -4,7 +4,7 @@ import type { PresenceStatusPayload } from "../shared/contracts.ts";
 import { BADGE_COLORS } from "../shared/presence.ts";
 import { PASEO_ICON_DATA_URL } from "./artwork.ts";
 import { formatElapsed } from "./elapsed.ts";
-import { fontSize, leading, radius, spacing } from "./theme.ts";
+import { leading, radius, spacing } from "./theme.ts";
 import { MONO_FONT } from "./ui.tsx";
 
 /**
@@ -19,6 +19,9 @@ const DISCORD = {
   foregroundMuted: "#b5bac1",
   timer: "#3ba55d",
 } as const;
+
+/** Discord's sizes, which Paseo's text size setting does not change. */
+const fontSize = { base: 14, lg: 16 } as const;
 
 const ART_SIZE = 72;
 const BADGE_SIZE = 26;
