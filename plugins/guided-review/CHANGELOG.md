@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/sleeyax/paseo-plugins/compare/guided-review-v0.5.0...guided-review-v0.6.0) (2026-12-17)
+
+
+### Features
+
+* adopt Paseo 0.20.3–0.21.3 (waiting workspaces in Discord, text size settings) ([73d721b](https://github.com/sleeyax/paseo-plugins/commit/73d721bb01a9817b049757f36ccb4a7207e47c79))
+* **guided-review:** follow Paseo's text size settings ([afa0c22](https://github.com/sleeyax/paseo-plugins/commit/afa0c2290d130229f0bdcd0cf295e1c6f16dbf30)), closes [#224](https://github.com/sleeyax/paseo-plugins/issues/224)
+
 ## [0.5.0](https://github.com/sleeyax/paseo-plugins/compare/guided-review-v0.4.1...guided-review-v0.5.0) (2026-12-13)
 
 

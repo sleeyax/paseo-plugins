@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.0](https://github.com/sleeyax/paseo-plugins/compare/discord-rich-presence-v0.5.0...discord-rich-presence-v0.6.0) (2026-12-17)
+
+
+### Features
+
+* adopt Paseo 0.20.3–0.21.3 (waiting workspaces in Discord, text size settings) ([73d721b](https://github.com/sleeyax/paseo-plugins/commit/73d721bb01a9817b049757f36ccb4a7207e47c79))
+* **discord-rich-presence:** follow Paseo's text size settings ([fcb9c6a](https://github.com/sleeyax/paseo-plugins/commit/fcb9c6a574e66b07b0934e0e4e55b10d216d5918)), closes [#224](https://github.com/sleeyax/paseo-plugins/issues/224)
+* **discord-rich-presence:** show a workspace waiting on background work as live ([c0c8167](https://github.com/sleeyax/paseo-plugins/commit/c0c8167c733c78bf0c920caaa9e0bc8134c9fdf8)), closes [#224](https://github.com/sleeyax/paseo-plugins/issues/224)
+
 ## [0.5.0](https://github.com/sleeyax/paseo-plugins/compare/discord-rich-presence-v0.4.1...discord-rich-presence-v0.5.0) (2026-12-13)
 
 

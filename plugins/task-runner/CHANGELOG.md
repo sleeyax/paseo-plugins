@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/sleeyax/paseo-plugins/compare/task-runner-v1.1.0...task-runner-v1.2.0) (2026-12-17)
+
+
+### Features
+
+* adopt Paseo 0.20.3–0.21.3 (waiting workspaces in Discord, text size settings) ([73d721b](https://github.com/sleeyax/paseo-plugins/commit/73d721bb01a9817b049757f36ccb4a7207e47c79))
+* **task-runner:** follow Paseo's text size settings ([5f172d3](https://github.com/sleeyax/paseo-plugins/commit/5f172d3dbc34dcffbe2a4a4260ff4a093a6849fc)), closes [#224](https://github.com/sleeyax/paseo-plugins/issues/224)
+
 ## [1.1.0](https://github.com/sleeyax/paseo-plugins/compare/task-runner-v1.0.2...task-runner-v1.1.0) (2026-12-13)
 
 

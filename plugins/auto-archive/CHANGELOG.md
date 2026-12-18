@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/sleeyax/paseo-plugins/compare/auto-archive-v0.3.0...auto-archive-v0.4.0) (2026-12-17)
+
+
+### Features
+
+* adopt Paseo 0.20.3–0.21.3 (waiting workspaces in Discord, text size settings) ([73d721b](https://github.com/sleeyax/paseo-plugins/commit/73d721bb01a9817b049757f36ccb4a7207e47c79))
+* **auto-archive:** follow Paseo's text size settings ([6f4f1c8](https://github.com/sleeyax/paseo-plugins/commit/6f4f1c80cbc5932b08f1636c7ad5eee8dca69b5b)), closes [#224](https://github.com/sleeyax/paseo-plugins/issues/224)
+
 ## [0.3.0](https://github.com/sleeyax/paseo-plugins/compare/auto-archive-v0.2.1...auto-archive-v0.3.0) (2026-12-13)
 
 
