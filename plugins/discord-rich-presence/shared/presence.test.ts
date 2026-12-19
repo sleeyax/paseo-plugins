@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   ANONYMOUS_DETAILS,
   DEFAULT_SETTINGS,
+  NO_PROJECT,
   renderActivity,
   STALE_AFTER_MS,
   type AgentActivity,
@@ -14,8 +15,11 @@ import {
 const START = 1_700_000_000_000;
 const NOW = START + 60_000;
 
+type ProjectField = "projectKey" | "projectRootPath" | "projectDisplayName";
+type Overrides = Partial<Omit<WorkspaceActivity, ProjectField>> & { [Field in ProjectField]?: string | null };
+
 /** The key defaults to the root path, as for a daemon that sends no projectKey. */
-function workspace(overrides: Partial<WorkspaceActivity> = {}): WorkspaceActivity {
+function workspace(overrides: Overrides = {}): WorkspaceActivity {
   const projectRootPath = overrides.projectRootPath ?? "/home/dev/paseo-plugins";
   return {
     id: "wks_main",
@@ -27,7 +31,11 @@ function workspace(overrides: Partial<WorkspaceActivity> = {}): WorkspaceActivit
     activityAt: null,
     statusEnteredAt: START,
     ...overrides,
-  };
+  } as WorkspaceActivity;
+}
+
+function projectless(overrides: Overrides = {}): WorkspaceActivity {
+  return workspace({ projectKey: null, projectRootPath: null, projectDisplayName: null, ...overrides });
 }
 
 function snapshot(overrides: Partial<PresenceSnapshot> = {}): PresenceSnapshot {
@@ -344,4 +352,31 @@ test("a level version 1 kept under the root path still applies", () => {
     workspaces: [workspace({ projectKey: "remote:github.com/acme/paseo-plugins" })],
   });
   assert.equal(renderActivity(keyed, hiding("/home/dev/paseo-plugins"), START, NOW)?.details, ANONYMOUS_DETAILS);
+});
+
+test("shows a workspace with no project by its name, counted on its own", () => {
+  const scratch = projectless({ id: "wks_scratch", workspaceName: "scratch", status: "running" });
+  const other = projectless({ id: "wks_other", workspaceName: "other", status: "done" });
+  const agents: AgentActivity[] = [{ workspaceId: "wks_scratch", running: true, waiting: false, needsAttention: false }];
+  const activity = renderActivity(snapshot({ workspaces: [scratch, other, workspace()], agents }), DEFAULT_SETTINGS, START, NOW);
+  assert.equal(activity?.details, "scratch");
+  assert.equal(activity?.state, "1 workspace · 1 agent running");
+});
+
+test("names no workspace without a project at the projects level", () => {
+  const settings: PresenceSettings = { ...DEFAULT_SETTINGS, defaultDetailLevel: "projects" };
+  const activity = renderActivity(snapshot({ workspaces: [projectless({ workspaceName: "scratch", status: "running" })] }), settings, START, NOW);
+  assert.equal(activity?.details, NO_PROJECT);
+  assert.equal(activity?.state, "1 workspace");
+});
+
+test("hides a workspace without a project when the default level is hidden", () => {
+  const settings: PresenceSettings = { ...DEFAULT_SETTINGS, defaultDetailLevel: "hidden" };
+  const activity = renderActivity(snapshot({ workspaces: [projectless({ status: "running" })] }), settings, START, NOW);
+  assert.equal(activity?.details, ANONYMOUS_DETAILS);
+});
+
+test("falls back to No project for a workspace without a project or a name", () => {
+  const activity = renderActivity(snapshot({ workspaces: [projectless({ workspaceName: "", status: "running" })] }), DEFAULT_SETTINGS, START, NOW);
+  assert.equal(activity?.details, NO_PROJECT);
 });

@@ -4,9 +4,18 @@ import type { SkipReason, Verdict, WorkspaceSummary } from "../shared/verdicts.t
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
+type ProjectField = "projectId" | "projectDisplayName" | "projectKind";
+
+/** A workspace that belongs to a project, which every one the plugin session receives does. */
+export type ProjectWorkspace = Omit<PaseoWorkspace, ProjectField> & { [Field in ProjectField]: NonNullable<PaseoWorkspace[Field]> };
+
+export function belongsToProject(workspace: PaseoWorkspace): workspace is PaseoWorkspace & ProjectWorkspace {
+  return workspace.projectId !== null && workspace.projectDisplayName !== null && workspace.projectKind !== null;
+}
+
 /** `projectKey` comes from the project list, since the workspace descriptor does not carry it; null when the daemon sends none. */
 export type WorkspaceSnapshot = { projectKey: string | null } & Pick<
-  PaseoWorkspace,
+  ProjectWorkspace,
   | "id"
   | "name"
   | "projectId"

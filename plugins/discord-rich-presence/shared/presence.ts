@@ -2,12 +2,18 @@ export type DetailLevel = "detailed" | "projects" | "hidden";
 
 export type WorkspaceStatus = "needs_input" | "failed" | "running" | "waiting" | "attention" | "done";
 
-export type WorkspaceActivity = {
-  id: string;
+/** The project fields of a workspace that belongs to no project, which Paseo 0.22.0 added. */
+type NoProject = { projectKey: null; projectRootPath: null; projectDisplayName: null };
+
+type ProjectOf = {
   /** The project's `projectKey`, or its root path when the project list does not give one. */
   projectKey: string;
   projectRootPath: string;
   projectDisplayName: string;
+};
+
+export type WorkspaceActivity = (ProjectOf | NoProject) & {
+  id: string;
   workspaceName: string;
   status: WorkspaceStatus;
   /** Epoch ms of the daemon's own activity stamp, which older daemons never fill in. */
@@ -95,6 +101,8 @@ export type PresenceActivity = {
 export const LARGE_IMAGE_KEY = "paseo";
 export const LARGE_IMAGE_TEXT = "Paseo";
 export const ANONYMOUS_DETAILS = "Using Paseo";
+/** What Paseo's sidebar calls the group of workspaces that belong to no project. */
+export const NO_PROJECT = "No project";
 
 export const DETAIL_LEVELS: readonly DetailLevel[] = ["detailed", "projects", "hidden"];
 
@@ -125,7 +133,9 @@ export function levelSetOn(
   return null;
 }
 
+/** A workspace with no project has nothing to set a level on, so it follows the default. */
 export function detailLevelFor(settings: PresenceSettings, workspace: WorkspaceActivity): DetailLevel {
+  if (workspace.projectKey === null) return settings.defaultDetailLevel;
   const project = { key: workspace.projectKey, rootPath: workspace.projectRootPath };
   return levelSetOn(settings, project) ?? settings.defaultDetailLevel;
 }
@@ -233,8 +243,15 @@ function idsOf(workspaces: readonly WorkspaceActivity[]): Set<string> {
 
 function describeWorkspace(active: WorkspaceActivity): string {
   const { projectDisplayName, workspaceName } = active;
+  if (projectDisplayName === null) return workspaceName || NO_PROJECT;
   if (!workspaceName || workspaceName === projectDisplayName) return projectDisplayName;
   return `${projectDisplayName} — ${workspaceName}`;
+}
+
+/** The workspaces counted with `workspace`: its project's, or only itself when it has none. */
+function siblingsOf(workspaces: readonly WorkspaceActivity[], workspace: WorkspaceActivity): WorkspaceActivity[] {
+  if (workspace.projectRootPath === null) return [workspace];
+  return workspaces.filter((entry) => entry.projectRootPath === workspace.projectRootPath);
 }
 
 function anonymousActivity(startTimestamp: number): PresenceActivity {
@@ -263,12 +280,10 @@ export function renderActivity(
 
   const { workspace, level } = active;
   const badge = BADGES[workspace.status];
-  const siblings = snapshot.workspaces.filter(
-    (entry) => entry.projectRootPath === workspace.projectRootPath,
-  );
+  const siblings = siblingsOf(snapshot.workspaces, workspace);
   const count = plural(siblings.length, "workspace");
   return {
-    details: level === "projects" ? workspace.projectDisplayName : describeWorkspace(workspace),
+    details: level === "projects" ? (workspace.projectDisplayName ?? NO_PROJECT) : describeWorkspace(workspace),
     state:
       level === "projects"
         ? count

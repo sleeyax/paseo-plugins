@@ -69,6 +69,7 @@ Some workspaces are never archived, whatever the settings say:
 - one already being archived
 - one with an agent that is working, waiting for an answer, or running background shells
 - a worktree Paseo created that has uncommitted changes or commits no remote has, or whose git state can't be read
+- on Paseo 0.22 or newer, one that Paseo or another plugin warns about when it is archived; the sweep's result gives the warnings
 
 Archiving a worktree Paseo created deletes its directory but keeps the branch.
 If Paseo keeps the directory anyway, for example because a teardown script left uncommitted changes, the sweep's result says where.

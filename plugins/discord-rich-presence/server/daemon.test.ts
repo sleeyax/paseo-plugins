@@ -12,15 +12,34 @@ let updates: number;
 let failing: Set<string>;
 let address: string;
 let homes: string[];
+let owners: FakeDaemon[];
 
 const TOKEN = "a".repeat(40) + "_-9";
 
-async function paseoHome(files: { listen?: string; credential?: string }): Promise<string> {
+async function paseoHome(files: {
+  listen?: string;
+  credential?: string;
+  pid?: Record<string, unknown>;
+  workerRecord?: Record<string, unknown>;
+}): Promise<string> {
   const home = await mkdtemp(path.join(tmpdir(), "discord-rich-presence-"));
   homes.push(home);
-  if (files.listen) await writeFile(path.join(home, "paseo.pid"), JSON.stringify({ pid: 1, listen: files.listen }));
+  if (files.listen || files.pid) await writeFile(path.join(home, "paseo.pid"), JSON.stringify({ pid: 1, listen: files.listen, ...files.pid }));
   if (files.credential !== undefined) await writeFile(path.join(home, "local-credential"), files.credential);
+  if (files.workerRecord) await writeFile(path.join(home, "worker-owner-endpoint.json"), JSON.stringify(files.workerRecord));
   return home;
+}
+
+/** A second fake daemon on a Unix socket, standing in for the owner socket next to the TCP listener. */
+async function ownerDaemon(): Promise<{ daemon: FakeDaemon; socketPath: string }> {
+  const directory = await mkdtemp(path.join(tmpdir(), "drp-owner-"));
+  homes.push(directory);
+  const owner = new FakeDaemon();
+  owners.push(owner);
+  owner.onEnvelope = (envelope) => {
+    if (envelope.type === "hello") owner.acceptHello();
+  };
+  return { daemon: owner, socketPath: await owner.listen(path.join(directory, "owner.sock")) };
 }
 
 function connectWith(env: Record<string, string>): void {
@@ -51,6 +70,7 @@ beforeEach(async () => {
   updates = 0;
   failing = new Set();
   homes = [];
+  owners = [];
   daemon = new FakeDaemon();
   daemon.onEnvelope = (envelope) => {
     if (envelope.type === "hello") return daemon.acceptHello();
@@ -69,6 +89,7 @@ beforeEach(async () => {
 afterEach(async () => {
   connection.stop();
   daemon.stop();
+  for (const owner of owners) owner.stop();
   await Promise.all(homes.map((home) => rm(home, { recursive: true, force: true })));
 });
 
@@ -186,4 +207,56 @@ test("reads the local credential again for each connection", async () => {
     { kind: "localCredential", token: TOKEN },
     { kind: "localCredential", token: renewed },
   ]);
+});
+
+test("dials the owner socket of the daemon in the pid file, without a credential", async () => {
+  const owner = await ownerDaemon();
+  const home = await paseoHome({ listen: address, credential: TOKEN, pid: { ownerEndpoint: owner.socketPath } });
+  connectWith({ PASEO_HOME: home, PASEO_PASSWORD: "hunter2" });
+  await connection.start();
+  assert.deepEqual(connection.currentState(), { status: "connected" });
+  assert.equal(daemon.connections, 0);
+  assert.deepEqual(owner.daemon.upgradePaths, ["/ws"]);
+  const hello = owner.daemon.received.find((envelope) => envelope.type === "hello")!;
+  assert.equal("auth" in hello, false);
+});
+
+test("dials an explicit PASEO_HOST rather than the owner socket", async () => {
+  const owner = await ownerDaemon();
+  const home = await paseoHome({ listen: address, pid: { ownerEndpoint: owner.socketPath } });
+  connectWith({ PASEO_HOST: address, PASEO_HOME: home, PASEO_PASSWORD: "hunter2" });
+  await connection.start();
+  assert.equal(owner.daemon.connections, 0);
+  assert.deepEqual(hellos(), [{ kind: "password", password: "hunter2" }]);
+});
+
+test("takes the owner socket a worker published under an older supervisor", async () => {
+  const owner = await ownerDaemon();
+  const pid = { pid: 4242, serverId: "srv_a" };
+  const record = { pid: process.pid, supervisorPid: 4242, serverId: "srv_a", ownerEndpoint: owner.socketPath, startedAt: "2026-12-19T00:00:00Z" };
+  connectWith({ PASEO_HOME: await paseoHome({ listen: address, pid, workerRecord: record }) });
+  await connection.start();
+  assert.equal(owner.daemon.connections, 1);
+  assert.equal(daemon.connections, 0);
+});
+
+test("ignores a worker's owner socket from another supervisor or server", async () => {
+  const owner = await ownerDaemon();
+  const pid = { pid: 4242, serverId: "srv_a" };
+  const record = { pid: process.pid, ownerEndpoint: owner.socketPath, startedAt: "2026-12-19T00:00:00Z" };
+  for (const mismatch of [{ supervisorPid: 1, serverId: "srv_a" }, { supervisorPid: 4242, serverId: "srv_b" }]) {
+    connectWith({ PASEO_HOME: await paseoHome({ listen: address, credential: TOKEN, pid, workerRecord: { ...record, ...mismatch } }) });
+    await connection.start();
+  }
+  assert.equal(owner.daemon.connections, 0);
+  assert.deepEqual(hellos(), Array(2).fill({ kind: "localCredential", token: TOKEN }));
+});
+
+test("dials a daemon that listens on a Unix socket", async () => {
+  const owner = await ownerDaemon();
+  connectWith({ PASEO_HOME: await paseoHome({ listen: owner.socketPath }), PASEO_PASSWORD: "hunter2" });
+  await connection.start();
+  assert.deepEqual(connection.currentState(), { status: "connected" });
+  const hello = owner.daemon.received.find((envelope) => envelope.type === "hello")!;
+  assert.deepEqual(hello.auth, { kind: "password", password: "hunter2" });
 });

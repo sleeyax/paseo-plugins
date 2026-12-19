@@ -1,4 +1,4 @@
-import type { Activity, DirectoryLeftBehind, Evaluation, HostState, RunResult } from "../shared/contracts.ts";
+import type { Activity, Evaluation, HostState, RunResult } from "../shared/contracts.ts";
 import { type HistoryEntry, type SweepSource, withEntries } from "../shared/history.ts";
 import { METADATA_PREFIX } from "../shared/identity.ts";
 import type { Settings } from "../shared/settings.ts";
@@ -17,7 +17,7 @@ import {
   type WorkspaceSnapshot,
 } from "./evaluate.ts";
 import type { HistoryStore } from "./history-store.ts";
-import type { Host } from "./paseo-host.ts";
+import type { ArchiveOutcome, Host } from "./paseo-host.ts";
 
 export interface SweeperDeps {
   /** Null until the plugin has been handed a Paseo API. */
@@ -178,16 +178,25 @@ export class Sweeper {
       }
       const archivedAt = new Date(this.deps.now()).toISOString();
       const idleDays = idleDaysOf(workspace, workspaceAgents, this.deps.now());
-      if (settings.stampMetadata) await this.stamp(host, workspace, archivedAt, idleDays);
-      let directoryLeftBehind: DirectoryLeftBehind | null;
+      const stamped = settings.stampMetadata && (await this.stamp(host, workspace, archivedAt, idleDays));
+      let outcome: ArchiveOutcome;
       try {
-        ({ directoryLeftBehind } = await host.archive(id));
+        outcome = await host.archive(id);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         this.deps.log(`could not archive ${label(workspace)}: ${message}`);
         result.failed.push({ ...summary, error: message });
+        if (stamped) await this.unstamp(host, workspace);
         continue;
       }
+      if (!outcome.archived) {
+        const reason = { code: "blocked", warnings: outcome.warnings } as const;
+        this.deps.log(`not archiving ${label(workspace)}: ${describeReason(reason)}`);
+        result.skipped.push({ ...summary, reason });
+        if (stamped) await this.unstamp(host, workspace);
+        continue;
+      }
+      const { directoryLeftBehind } = outcome;
       this.deps.log(`archived ${label(workspace)} after ${Math.floor(idleDays)} idle days (${source} sweep)`);
       if (directoryLeftBehind) this.deps.log(`kept the directory of ${label(workspace)} at ${directoryLeftBehind.path}: ${directoryLeftBehind.reason}`);
       result.archived.push({ ...summary, directoryLeftBehind });
@@ -205,11 +214,22 @@ export class Sweeper {
   }
 
   /** A failed stamp only loses the record, so it never stops the archive. */
-  private async stamp(host: Host, workspace: WorkspaceSnapshot, archivedAt: string, idleDays: number): Promise<void> {
+  private async stamp(host: Host, workspace: WorkspaceSnapshot, archivedAt: string, idleDays: number): Promise<boolean> {
     try {
       await host.setMetadata(workspace.id, { [`${METADATA_PREFIX}archivedAt`]: archivedAt, [`${METADATA_PREFIX}idleDays`]: Math.floor(idleDays) });
+      return true;
     } catch (error) {
       this.deps.log(`could not stamp ${label(workspace)}: ${String(error)}`);
+      return false;
+    }
+  }
+
+  /** Takes the stamp back off a workspace that stayed, since it says the workspace was archived. */
+  private async unstamp(host: Host, workspace: WorkspaceSnapshot): Promise<void> {
+    try {
+      await host.setMetadata(workspace.id, { [`${METADATA_PREFIX}archivedAt`]: null, [`${METADATA_PREFIX}idleDays`]: null });
+    } catch (error) {
+      this.deps.log(`could not remove the stamp from ${label(workspace)}: ${String(error)}`);
     }
   }
 

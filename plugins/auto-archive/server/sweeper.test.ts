@@ -5,7 +5,7 @@ import type { HistoryEntry } from "../shared/history.ts";
 import { DEFAULT_SETTINGS, type Settings } from "../shared/settings.ts";
 import { type AgentSnapshot, DAY_MS, type GitState, type WorkspaceSnapshot } from "./evaluate.ts";
 import type { HistoryStore } from "./history-store.ts";
-import type { Host, MetadataPatch } from "./paseo-host.ts";
+import type { ArchiveOutcome, Host, MetadataPatch } from "./paseo-host.ts";
 import { SweepBusyError, Sweeper } from "./sweeper.ts";
 
 const NOW = Date.parse("2026-11-28T12:00:00Z");
@@ -41,6 +41,7 @@ class FakeHost implements Host {
   archived: string[] = [];
   stamps: Array<{ id: string; patch: MetadataPatch }> = [];
   failArchive = new Set<string>();
+  blockArchive = new Map<string, string[]>();
   leaveBehind = new Map<string, DirectoryLeftBehind>();
 
   constructor(workspaces: WorkspaceSnapshot[]) {
@@ -56,10 +57,12 @@ class FakeHost implements Host {
   async setMetadata(id: string, patch: MetadataPatch) {
     this.stamps.push({ id, patch });
   }
-  async archive(id: string) {
+  async archive(id: string): Promise<ArchiveOutcome> {
     if (this.failArchive.has(id)) throw new Error("refused");
+    const warnings = this.blockArchive.get(id);
+    if (warnings) return { archived: false, warnings };
     this.archived.push(id);
-    return { directoryLeftBehind: this.leaveBehind.get(id) ?? null };
+    return { archived: true, directoryLeftBehind: this.leaveBehind.get(id) ?? null };
   }
 }
 
@@ -155,12 +158,38 @@ describe("Sweeper.archive", () => {
     assert.equal(sweeper.snapshot().lastRun?.skipped[0]?.reason.code, "busy");
   });
 
-  it("reports a failed archive without recording it", async () => {
+  it("reports a failed archive without recording it, and takes the stamp back off", async () => {
     const { host, sweeper, saved } = setup([workspace("a", 20)]);
     host.failArchive.add("a");
     await sweeper.archive(["a"], "manual");
     assert.deepEqual(sweeper.snapshot().lastRun?.failed.map((entry) => entry.error), ["refused"]);
     assert.deepEqual(saved, []);
+    assert.deepEqual(host.stamps.at(-1), { id: "a", patch: { "auto-archive.archivedAt": null, "auto-archive.idleDays": null } });
+  });
+
+  it("keeps a workspace Paseo refuses to archive, with Paseo's warnings, and takes the stamp back off", async () => {
+    const { host, sweeper, saved, logs } = setup([workspace("a", 20), workspace("b", 20)]);
+    host.blockArchive.set("a", ["1 agent is still running and will be stopped.", "Task Runner: Task dev is still running."]);
+    await sweeper.archive(["a", "b"], "manual");
+    assert.deepEqual(host.archived, ["b"]);
+    const run = sweeper.snapshot().lastRun;
+    assert.deepEqual(run?.failed, []);
+    assert.deepEqual(run?.skipped.map((entry) => [entry.id, entry.reason]), [
+      ["a", { code: "blocked", warnings: ["1 agent is still running and will be stopped.", "Task Runner: Task dev is still running."] }],
+    ]);
+    assert.deepEqual(saved.at(-1)?.map((entry) => entry.id), ["b"]);
+    assert.deepEqual(
+      host.stamps.filter((stamp) => stamp.id === "a").map((stamp) => stamp.patch["auto-archive.archivedAt"]),
+      [new Date(NOW).toISOString(), null],
+    );
+    assert.match(logs.join("\n"), /not archiving Project\/a: Paseo would not archive it: 1 agent is still running/);
+  });
+
+  it("removes no stamp it did not set", async () => {
+    const { host, sweeper } = setup([workspace("a", 20)], { settings: { stampMetadata: false } });
+    host.blockArchive.set("a", ["Nope."]);
+    await sweeper.archive(["a"], "manual");
+    assert.deepEqual(host.stamps, []);
   });
 
   it("reports a worktree directory the daemon kept", async () => {
