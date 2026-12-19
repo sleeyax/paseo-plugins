@@ -29,6 +29,9 @@ export async function setProjectLevel(
   level: DetailLevel | null,
 ): Promise<void> {
   const rootPath = workspace.projectRootPath;
+  if (rootPath === null || workspace.projectDisplayName === null) {
+    throw new Error("This workspace belongs to no project, so it always shows at the default level.");
+  }
   const status = await rpc(contracts.getStatus, {}).catch(() => null);
   const key = status?.projects.find((project) => project.rootPath === rootPath)?.key ?? rootPath;
   const project = { key, rootPath, displayName: workspace.projectDisplayName };

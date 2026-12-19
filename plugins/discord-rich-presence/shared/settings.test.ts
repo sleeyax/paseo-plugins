@@ -151,3 +151,9 @@ test("prefers the daemon's name over the one saved with the level", () => {
 test("lists a project only once when a workspace and the daemon both name it", () => {
   assert.equal(knownProjects(DEFAULT_SETTINGS.projectDetailLevels, snapshotOf([CLIENT], [CLIENT])).length, 1);
 });
+
+test("lists no project for a workspace that belongs to none", () => {
+  const snapshot = snapshotOf([project("zeta")], []);
+  snapshot.workspaces.push({ ...snapshot.workspaces[0]!, id: "ws_scratch", projectKey: null, projectRootPath: null, projectDisplayName: null });
+  assert.deepEqual(knownProjects(DEFAULT_SETTINGS.projectDetailLevels, snapshot), [{ ...project("zeta"), level: null }]);
+});

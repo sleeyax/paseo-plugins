@@ -32,6 +32,29 @@ test("reads the fields the presence needs off a live workspace payload", () => {
   });
 });
 
+test("reads a workspace that belongs to no project", () => {
+  const workspace = toWorkspaceActivity({
+    id: "wks_scratch",
+    name: "scratch",
+    status: "running",
+    project: null,
+    projectId: null,
+    projectDisplayName: null,
+    projectRootPath: null,
+    projectKind: null,
+  });
+  assert.deepEqual(workspace, {
+    id: "wks_scratch",
+    workspaceName: "scratch",
+    status: "running",
+    activityAt: null,
+    statusEnteredAt: null,
+    projectKey: null,
+    projectRootPath: null,
+    projectDisplayName: null,
+  });
+});
+
 test("skips a payload without a project root", () => {
   assert.equal(toWorkspaceActivity({ name: "orphan" }), null);
   assert.equal(toWorkspaceActivity(null), null);

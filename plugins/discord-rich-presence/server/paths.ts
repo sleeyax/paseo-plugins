@@ -19,3 +19,7 @@ export function daemonConfigPath(env: Env = process.env): string {
 export function localCredentialPath(env: Env = process.env): string {
   return path.join(paseoHomeDir(env), "local-credential");
 }
+
+export function workerOwnerEndpointPath(env: Env = process.env): string {
+  return path.join(paseoHomeDir(env), "worker-owner-endpoint.json");
+}

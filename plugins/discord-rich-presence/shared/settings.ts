@@ -77,11 +77,11 @@ export function knownProjects(
   snapshot: PresenceSnapshot,
 ): KnownProject[] {
   const registered: Project[] = [
-    ...snapshot.workspaces.map((workspace) => ({
-      key: workspace.projectKey,
-      rootPath: workspace.projectRootPath,
-      displayName: workspace.projectDisplayName,
-    })),
+    ...snapshot.workspaces.flatMap((workspace) =>
+      workspace.projectKey === null
+        ? []
+        : [{ key: workspace.projectKey, rootPath: workspace.projectRootPath, displayName: workspace.projectDisplayName }],
+    ),
     ...snapshot.projects,
   ];
   const saved = Object.entries(withProjectKeys(levels, registered));

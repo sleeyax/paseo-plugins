@@ -4,12 +4,14 @@ import {
   parseLocalCredential,
   resolveDaemonPassword,
   resolveDaemonUrl,
+  resolveOwnerEndpoint,
+  SOCKET_URL,
   type Env,
 } from "../shared/daemon-url.ts";
 import type { PresenceSnapshot } from "../shared/presence.ts";
 import { toPresenceSnapshot } from "../shared/snapshot.ts";
 import { PaseoSocket, type DaemonAuth } from "./paseo-socket.ts";
-import { daemonConfigPath, localCredentialPath, pidFilePath } from "./paths.ts";
+import { daemonConfigPath, localCredentialPath, pidFilePath, workerOwnerEndpointPath } from "./paths.ts";
 
 /** The daemon routes a `plugin:`-prefixed client id to its own plugin session, and that handshake never completes for a websocket. */
 const DAEMON_CLIENT_ID = "discord-rich-presence";
@@ -41,6 +43,17 @@ async function readTextFile(target: string): Promise<string | null> {
   }
 }
 
+function isProcessRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+type Dial = { url: string; socketPath?: string; auth?: DaemonAuth };
+
 function stringField(record: Record<string, unknown> | null, key: string): string | null {
   const value = record?.[key];
   return typeof value === "string" ? value : null;
@@ -56,7 +69,6 @@ function list(value: unknown): readonly unknown[] {
  * come from the same places the CLI reads them, and the subprocess inherits the daemon's environment.
  */
 export class DaemonConnection {
-  private target: { url: string; host: string } | null = null;
   private socket: PaseoSocket | null = null;
   private state: DaemonState = { status: "connecting" };
   private subscribed = false;
@@ -76,32 +88,34 @@ export class DaemonConnection {
   }
 
   async start(): Promise<void> {
-    if (this.stopped) return;
-    const pid = await readJsonFile(pidFilePath(this.env));
-    const config = await readJsonFile(daemonConfigPath(this.env));
-    if (this.stopped) return;
-    const daemonSection = (config?.daemon ?? null) as Record<string, unknown> | null;
-    const target = resolveDaemonUrl({
-      env: this.env,
-      pidListen: stringField(pid, "listen") ?? stringField(pid, "sockPath"),
-      configListen: stringField(daemonSection, "listen"),
-    });
-    if (target.error !== undefined) {
-      this.state = { status: "failed", error: target.error };
-      return;
-    }
-
-    this.target = { url: target.url, host: target.host };
     await this.connect();
   }
 
   /**
-   * The daemon writes a new local credential on every start, so it is read again for each connection.
-   * Unlike a password, a session signed in with it survives the password being set or changed from the app.
+   * Read again for each connection, since a restarted daemon publishes a new endpoint and credential.
+   * Without an explicit `PASEO_HOST`, the daemon in `paseo.pid` is dialled on its owner socket, which needs no password and survives one being set from the app.
+   * A daemon before 0.22.0 publishes no owner socket and takes the local credential instead.
    */
-  private async resolveAuth(host: string): Promise<DaemonAuth | undefined> {
-    const listen = stringField(await readJsonFile(pidFilePath(this.env)), "listen");
-    if (listen !== null && isPidFileDaemon(host, listen)) {
+  private async resolveDial(): Promise<Dial> {
+    const pid = await readJsonFile(pidFilePath(this.env));
+    if (!this.env.PASEO_HOST?.trim()) {
+      const owner = resolveOwnerEndpoint(pid, await readJsonFile(workerOwnerEndpointPath(this.env)), isProcessRunning);
+      if (owner) return { url: SOCKET_URL, socketPath: owner };
+    }
+    const config = await readJsonFile(daemonConfigPath(this.env));
+    const daemonSection = (config?.daemon ?? null) as Record<string, unknown> | null;
+    const pidListen = stringField(pid, "listen");
+    const target = resolveDaemonUrl({
+      env: this.env,
+      pidListen: pidListen ?? stringField(pid, "sockPath"),
+      configListen: stringField(daemonSection, "listen"),
+    });
+    const auth = await this.resolveAuth(target.host, pidListen);
+    return { url: target.url, socketPath: target.socketPath, auth };
+  }
+
+  private async resolveAuth(host: string, pidListen: string | null): Promise<DaemonAuth | undefined> {
+    if (pidListen !== null && isPidFileDaemon(host, pidListen)) {
       const contents = await readTextFile(localCredentialPath(this.env));
       const token = contents === null ? null : parseLocalCredential(contents);
       if (token) return { kind: "localCredential", token };
@@ -111,15 +125,14 @@ export class DaemonConnection {
   }
 
   private async connect(): Promise<void> {
-    if (this.stopped || !this.target) return;
+    if (this.stopped) return;
     this.state = { status: "connecting" };
     this.subscribed = false;
     try {
-      const auth = await this.resolveAuth(this.target.host);
+      const dial = await this.resolveDial();
       if (this.stopped) return;
       const socket = new PaseoSocket({
-        url: this.target.url,
-        auth,
+        ...dial,
         clientId: DAEMON_CLIENT_ID,
         onUpdate: this.onUpdate,
         onLost: (error) => this.fail(error),

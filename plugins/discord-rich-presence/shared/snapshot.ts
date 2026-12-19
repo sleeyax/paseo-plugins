@@ -38,20 +38,25 @@ export function toWorkspaceActivity(
   projectKeys: ReadonlyMap<string, string> = new Map(),
 ): WorkspaceActivity | null {
   const workspace = entry as Record<string, unknown> | null;
-  if (!workspace || typeof workspace.projectRootPath !== "string") return null;
+  if (!workspace) return null;
+  const rest = {
+    id: typeof workspace.id === "string" ? workspace.id : "",
+    workspaceName: typeof workspace.name === "string" ? workspace.name : "",
+    status: coerceStatus(workspace.status),
+    activityAt: parseTimestamp(workspace.activityAt),
+    statusEnteredAt: parseTimestamp(workspace.statusEnteredAt),
+  };
+  if (workspace.projectRootPath === null) return { ...rest, projectKey: null, projectRootPath: null, projectDisplayName: null };
+  if (typeof workspace.projectRootPath !== "string") return null;
   const projectId = nonEmptyString(workspace.projectId);
   return {
-    id: typeof workspace.id === "string" ? workspace.id : "",
+    ...rest,
     projectKey: (projectId && projectKeys.get(projectId)) || workspace.projectRootPath,
     projectRootPath: workspace.projectRootPath,
     projectDisplayName:
       typeof workspace.projectDisplayName === "string" && workspace.projectDisplayName.length > 0
         ? workspace.projectDisplayName
         : workspace.projectRootPath,
-    workspaceName: typeof workspace.name === "string" ? workspace.name : "",
-    status: coerceStatus(workspace.status),
-    activityAt: parseTimestamp(workspace.activityAt),
-    statusEnteredAt: parseTimestamp(workspace.statusEnteredAt),
   };
 }
 

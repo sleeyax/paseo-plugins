@@ -38,21 +38,28 @@ function decode(buffer: Buffer): { frames: { op: number; payload: Buffer }[]; re
 
 export class FakeDaemon {
   readonly received: Json[] = [];
+  readonly upgradePaths: string[] = [];
   connections = 0;
   onEnvelope: (envelope: Json) => void = () => {};
   private client: Duplex | null = null;
   private readonly server = createServer();
 
-  async listen(): Promise<string> {
+  /** Listens on loopback TCP, or on `socketPath` when given, and resolves with what it listens on. */
+  async listen(socketPath?: string): Promise<string> {
     this.server.on("upgrade", (request, stream: Duplex) => {
       const accept = createHash("sha1").update(request.headers["sec-websocket-key"] + WEBSOCKET_GUID).digest("base64");
       stream.write(
         `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`,
       );
       this.connections += 1;
+      this.upgradePaths.push(request.url ?? "");
       this.client = stream;
       this.read(stream);
     });
+    if (socketPath) {
+      await new Promise<void>((resolve) => this.server.listen(socketPath, resolve));
+      return socketPath;
+    }
     await new Promise<void>((resolve) => this.server.listen(0, "127.0.0.1", resolve));
     return `127.0.0.1:${(this.server.address() as AddressInfo).port}`;
   }

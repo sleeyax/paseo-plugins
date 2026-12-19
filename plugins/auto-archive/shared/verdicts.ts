@@ -6,6 +6,8 @@ export const skipReasonSchema = z.discriminatedUnion("code", [
   z.object({ code: z.literal("dirty") }),
   z.object({ code: z.literal("unpushed"), commits: z.number() }),
   z.object({ code: z.literal("git_error"), message: z.string() }),
+  /** Paseo itself refused the archive; each warning is a sentence, prefixed with the plugin's name when a plugin gave it. */
+  z.object({ code: z.literal("blocked"), warnings: z.array(z.string()) }),
   z.object({ code: z.literal("status"), status: z.string() }),
   z.object({ code: z.literal("kind") }),
   z.object({ code: z.literal("background") }),
@@ -18,7 +20,7 @@ export const skipReasonSchema = z.discriminatedUnion("code", [
 export type SkipReason = z.infer<typeof skipReasonSchema>;
 
 /** The reasons no setting can turn off, because archiving past them can delete work. */
-export const SAFETY_REASONS: ReadonlySet<SkipReason["code"]> = new Set(["archiving", "busy", "dirty", "unpushed", "git_error"]);
+export const SAFETY_REASONS: ReadonlySet<SkipReason["code"]> = new Set(["archiving", "busy", "dirty", "unpushed", "git_error", "blocked"]);
 
 export const workspaceSummarySchema = z.object({
   id: z.string(),
@@ -49,6 +51,8 @@ export function describeReason(reason: SkipReason): string {
       return `${reason.commits} unpushed ${reason.commits === 1 ? "commit" : "commits"}`;
     case "git_error":
       return `Could not read git state: ${reason.message}`;
+    case "blocked":
+      return `Paseo would not archive it: ${reason.warnings.join(" ")}`;
     case "status":
       return `Status is ${reason.status.replace("_", " ")}`;
     case "kind":

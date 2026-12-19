@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { SocketWebSocket } from "./socket-websocket.ts";
 
 const CONNECT_TIMEOUT_MS = 15_000;
 const REQUEST_TIMEOUT_MS = 60_000;
 const HEARTBEAT_INTERVAL_MS = 15_000;
+const OPEN = 1;
 
 const CAPABILITIES = {
   hello_rejection: true,
@@ -14,6 +16,8 @@ const CAPABILITIES = {
   workspace_waiting_status: true,
   // Without it the daemon leaves out agents of providers it thinks the client does not know.
   all_providers: true,
+  // Without it the daemon leaves out workspaces that belong to no project, and their agents.
+  projectless_workspaces: true,
 };
 
 const REJECTIONS: Record<string, string> = {
@@ -28,6 +32,8 @@ export type DaemonAuth = { kind: "password"; password: string } | { kind: "local
 
 export type PaseoSocketOptions = {
   url: string;
+  /** Dials `url` over this Unix socket or named pipe instead of TCP. */
+  socketPath?: string;
   clientId: string;
   auth?: DaemonAuth;
   connectTimeoutMs?: number;
@@ -38,6 +44,15 @@ export type PaseoSocketOptions = {
   /** The socket is unusable from here on. Not called for a `close()` of our own. */
   onLost: (error: Error) => void;
 };
+
+interface WebSocketLike {
+  readonly readyState: number;
+  send(data: string): void;
+  close(): void;
+  addEventListener(type: "open" | "error", listener: () => void): void;
+  addEventListener(type: "message", listener: (event: { data: unknown }) => void): void;
+  addEventListener(type: "close", listener: (event: { reason: string }) => void): void;
+}
 
 type Pending = {
   resolve: (payload: Fields) => void;
@@ -62,7 +77,7 @@ function parseEnvelope(data: unknown): Fields | null {
 export class PaseoSocket {
   /** Settles once the daemon has accepted the hello, or the socket was lost before that. */
   readonly ready: Promise<void>;
-  private readonly socket: WebSocket;
+  private readonly socket: WebSocketLike;
   private readonly pending = new Map<string, Pending>();
   private readonly options: PaseoSocketOptions;
   private readonly connectTimer: ReturnType<typeof setTimeout>;
@@ -79,21 +94,23 @@ export class PaseoSocket {
       this.refuse = reject;
     });
     this.ready.catch(() => undefined);
-    this.socket = new WebSocket(options.url);
+    this.socket = options.socketPath
+      ? new SocketWebSocket(options.socketPath, new URL(options.url).pathname)
+      : new WebSocket(options.url);
     this.connectTimer = setTimeout(
       () => this.lose("Paseo did not answer in time"),
       options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS,
     );
     this.socket.addEventListener("open", () => this.sayHello());
     this.socket.addEventListener("message", (event) => this.receive(event.data));
-    this.socket.addEventListener("error", () => this.lose(`Could not reach Paseo at ${options.url}`));
+    this.socket.addEventListener("error", () => this.lose(`Could not reach Paseo at ${options.socketPath ?? options.url}`));
     this.socket.addEventListener("close", (event) => this.lose(event.reason || "Paseo closed the connection"));
   }
 
   /** Resolves with the payload of the daemon's answer to this request. */
   request(type: string, fields: Fields = {}): Promise<Fields> {
     return new Promise((resolve, reject) => {
-      if (this.ended || this.socket.readyState !== WebSocket.OPEN) {
+      if (this.ended || this.socket.readyState !== OPEN) {
         reject(new Error("Not connected to Paseo"));
         return;
       }
@@ -176,7 +193,7 @@ export class PaseoSocket {
       this.lose("Paseo stopped answering");
       return;
     }
-    if (this.socket.readyState !== WebSocket.OPEN) return;
+    if (this.socket.readyState !== OPEN) return;
     this.heardSincePing = false;
     this.send({ type: "ping" });
   }
