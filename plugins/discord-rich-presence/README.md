@@ -51,6 +51,7 @@ Discord names one project at a time, and the second line counts only that projec
 
 Set the level for every project with **All projects**.
 To give one project its own level, change it in the list below.
+A workspace with no project always follows **All projects**, and **Projects only** shows it as `No project`.
 Workspace titles can contain task details, so check them before you leave a project on **Detailed**.
 
 You can also search the Command Center for `Discord rich presence`.

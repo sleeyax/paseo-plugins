@@ -46,6 +46,13 @@ test("is ready once the daemon accepts the hello", async () => {
   assert.deepEqual(hello.auth, { kind: "password", password: "not a token" });
 });
 
+test("asks for the workspaces that belong to no project", async () => {
+  daemon.onEnvelope = () => daemon.acceptHello();
+  await open().ready;
+  const capabilities = daemon.received[0]!.capabilities as Record<string, unknown>;
+  assert.equal(capabilities.projectless_workspaces, true);
+});
+
 test("sends no credential without one", async () => {
   daemon.onEnvelope = () => daemon.acceptHello();
   await open().ready;

@@ -16,6 +16,8 @@ const CAPABILITIES = {
   workspace_waiting_status: true,
   // Without it the daemon leaves out agents of providers it thinks the client does not know.
   all_providers: true,
+  // Without it the daemon leaves out workspaces that belong to no project, and their agents.
+  projectless_workspaces: true,
 };
 
 const REJECTIONS: Record<string, string> = {
