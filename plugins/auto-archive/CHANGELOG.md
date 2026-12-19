@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/sleeyax/paseo-plugins/compare/auto-archive-v0.4.0...auto-archive-v0.5.0) (2026-12-19)
+
+
+### Features
+
+* adopt Paseo 0.21.4–0.22.0 (Discord over the owner socket, refused archives, projectless workspaces) ([#228](https://github.com/sleeyax/paseo-plugins/issues/228)) ([bdc8f73](https://github.com/sleeyax/paseo-plugins/commit/bdc8f7319f1c37f07b4a29fedd3f6145ed2b88ff))
+
 ## [0.4.0](https://github.com/sleeyax/paseo-plugins/compare/auto-archive-v0.3.0...auto-archive-v0.4.0) (2026-12-17)
 
 
