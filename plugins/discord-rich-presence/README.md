@@ -101,7 +101,7 @@ Discord can take a few minutes to process new artwork.
 | --- | --- |
 | **Discord is not running — retrying…** while Discord is open | The plugin looks for Discord's socket only in the first of `$XDG_RUNTIME_DIR`, `$TMPDIR`, `$TMP`, `$TEMP` that is set in the daemon's environment, else in `/tmp`. Run the daemon as the same user as Discord, with the same `XDG_RUNTIME_DIR`. |
 | **Discord refused this application ID** | Check the ID in the Developer Portal. The plugin tries again only after you save a different ID, or turn the presence off and on. |
-| **Cannot read Paseo** | The plugin reads the daemon address from `PASEO_HOST`, `PASEO_LISTEN`, `$PASEO_HOME/paseo.pid`, then `daemon.listen` in `$PASEO_HOME/config.json`, and falls back to `127.0.0.1:6767`. It signs in to the daemon on this machine with the daemon's own local credential. If it reads a daemon on another machine that needs a password, set `PASEO_PASSWORD` in the daemon's environment. |
+| **Cannot read Paseo** | Without `PASEO_HOST`, the plugin connects to the daemon in `$PASEO_HOME/paseo.pid` the way the `paseo` CLI does, and needs no password. Otherwise it reads the daemon address from `PASEO_HOST`, `PASEO_LISTEN`, `$PASEO_HOME/paseo.pid`, then `daemon.listen` in `$PASEO_HOME/config.json`, and falls back to `127.0.0.1:6767`. If that daemon needs a password, set `PASEO_PASSWORD` in the daemon's environment. |
 | The badge or icon has no image | Check that each asset key matches its file name, then give Discord a few minutes. |
 
 Run `paseo plugin logs discord-rich-presence` for more detail.

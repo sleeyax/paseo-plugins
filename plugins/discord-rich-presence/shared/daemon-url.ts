@@ -2,19 +2,18 @@ export type Env = Record<string, string | undefined>;
 
 export const DEFAULT_DAEMON_HOST = "127.0.0.1:6767";
 
-export type DaemonTarget =
-  | { url: string; host: string; error?: undefined }
-  | { url?: undefined; host?: undefined; error: string };
+/** A daemon reached over a Unix socket or named pipe is still addressed as this URL; only its path matters. */
+export const SOCKET_URL = "ws://localhost/ws";
 
-function isIpcHost(host: string): boolean {
-  return host.startsWith("unix://") || host.startsWith("pipe://") || host.startsWith("\\\\.\\pipe\\");
+export type DaemonTarget = { url: string; host: string; socketPath?: string };
+
+function socketPathOf(host: string): string | null {
+  if (host.startsWith("unix://") || host.startsWith("pipe://")) return host.replace(/^(unix|pipe):\/\//, "") || null;
+  if (host.startsWith("/") || host.startsWith("\\\\.\\pipe\\")) return host;
+  return null;
 }
 
-/**
- * Mirrors the CLI's host resolution order, minus its IPC support: the socket dials through
- * `globalThis.WebSocket`, which cannot open a unix socket, so a daemon listening on one is
- * reported rather than silently missed.
- */
+/** Mirrors the CLI's host resolution order for an explicit or listening address. */
 export function resolveDaemonUrl(input: {
   env: Env;
   pidListen?: string | null;
@@ -29,17 +28,30 @@ export function resolveDaemonUrl(input: {
   ];
   const host = candidates.map((value) => value?.trim()).find((value) => Boolean(value)) as string;
 
-  if (isIpcHost(host)) {
-    return {
-      error: `The daemon listens on ${host}, which this plugin cannot dial. Set daemon.listen to a host:port.`,
-    };
-  }
+  const socketPath = socketPathOf(host);
+  if (socketPath) return { url: SOCKET_URL, host, socketPath };
 
   const withoutScheme = host.startsWith("tcp://") ? host.slice("tcp://".length) : host;
   if (withoutScheme.startsWith("ws://") || withoutScheme.startsWith("wss://")) {
     return { url: withoutScheme.endsWith("/ws") ? withoutScheme : `${withoutScheme.replace(/\/$/, "")}/ws`, host };
   }
   return { url: `ws://${withoutScheme.replace(/\/$/, "")}/ws`, host };
+}
+
+type JsonRecord = Record<string, unknown> | null;
+
+/**
+ * Mirrors Paseo's `readDaemonInstance`: the daemon in `paseo.pid` publishes the private socket or pipe that admits its owner without a password.
+ * A supervisor from before Paseo 0.22.0 drops it from `paseo.pid` after an in-place upgrade, so its worker also writes `worker-owner-endpoint.json`, which counts only while that worker of that supervisor runs.
+ */
+export function resolveOwnerEndpoint(pid: JsonRecord, workerRecord: JsonRecord, isRunning: (pid: number) => boolean): string | null {
+  if (!pid) return null;
+  if (typeof pid.ownerEndpoint === "string" && pid.ownerEndpoint.length > 0) return pid.ownerEndpoint;
+  if (!workerRecord || typeof pid.listen !== "string" || typeof pid.serverId !== "string") return null;
+  const { ownerEndpoint, supervisorPid, serverId, pid: workerPid } = workerRecord;
+  if (typeof ownerEndpoint !== "string" || ownerEndpoint.length === 0) return null;
+  if (supervisorPid !== pid.pid || serverId !== pid.serverId || typeof workerPid !== "number") return null;
+  return isRunning(workerPid) ? ownerEndpoint : null;
 }
 
 /** The daemon hashes `PASEO_PASSWORD` at startup, and the plugin subprocess inherits its environment. */
@@ -77,6 +89,8 @@ function normalizeLoopback(endpoint: string): string | null {
 
 function normalizeEndpoint(target: string): string | null {
   const trimmed = target.trim();
+  const socketPath = socketPathOf(trimmed);
+  if (socketPath) return `socket:${socketPath}`;
   if (/^\d+$/.test(trimmed)) return `localhost:${trimmed}`;
   if (!trimmed.startsWith("tcp://")) return normalizeLoopback(trimmed);
   try {
