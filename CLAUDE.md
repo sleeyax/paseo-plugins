@@ -7,7 +7,7 @@ Every other module lives under `client/`, `server/` or `shared/`, and that direc
 
 Dependencies belong to the package that uses them, not the root, because the daemon's esbuild resolves from the plugin directory.
 
-Paseo documents the plugin contract at `public-docs/plugins/reference.md` in `getpaseo/paseo`, with `providers.md`, `publishing.md` and `migration.md` beside it.
+Paseo documents the plugin contract, lifecycle hooks included, at `public-docs/reference/plugins.md` in `getpaseo/paseo`, with `index.md`, `providers.md`, `publishing.md` and `sidebar-views.md` under `public-docs/plugins/`.
 Read it before inferring a rule from a failed build.
 
 A package's CLAUDE.md holds only what an agent cannot find out from the code, `git log` or that reference: the traps that break something when you don't know them.
