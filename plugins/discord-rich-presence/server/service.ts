@@ -8,7 +8,7 @@ import type {
 import { renderActivity } from "../shared/presence.ts";
 import { knownProjects, type settingsDocument } from "../shared/settings.ts";
 import { decideWrite, MIN_WRITE_INTERVAL_MS } from "../shared/throttle.ts";
-import { DaemonConnection, type DaemonState } from "./daemon.ts";
+import { DaemonReader, type DaemonState, type PaseoApi } from "./daemon.ts";
 import { DiscordConnection, type DiscordState } from "./discord.ts";
 import { followedSettings, type SettingsState } from "./followed-settings.ts";
 
@@ -28,7 +28,7 @@ export type PresenceStatus = {
 
 export class PresenceService {
   private readonly startedAt = Date.now();
-  private readonly daemon: DaemonConnection;
+  private readonly daemon: DaemonReader;
   private readonly discord: DiscordConnection;
   /** Null until a valid document is read, so nothing is shown before then. */
   private settings: PresenceSettings | null = null;
@@ -43,16 +43,14 @@ export class PresenceService {
   /** The host may run the cleanup while start is still awaiting, and start must not bring anything back up after it. */
   private stopped = false;
 
-  constructor(private readonly store: Settings) {
-    this.daemon = new DaemonConnection({ onUpdate: () => this.scheduleRefresh() });
+  constructor(private readonly store: Settings, paseo: PaseoApi) {
+    this.daemon = new DaemonReader(paseo, () => this.scheduleRefresh());
     this.discord = new DiscordConnection({ onReady: () => this.publish() });
   }
 
   async start(): Promise<void> {
     this.unsubscribe = this.store.subscribe((state) => this.follow(state));
     await this.follow(await this.store.read());
-    if (this.stopped) return;
-    await this.daemon.start();
     if (this.stopped) return;
     this.intervalTimer = setInterval(() => void this.refresh(), REFRESH_INTERVAL_MS);
     this.intervalTimer.unref?.();

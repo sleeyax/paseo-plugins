@@ -5,7 +5,7 @@ import { statusHandler } from "./server/handlers.ts";
 import { PresenceService } from "./server/service.ts";
 
 export default function contribute(server: PluginServerContext) {
-  const service = new PresenceService(server.registerSettings(settingsDocument));
+  const service = new PresenceService(server.registerSettings(settingsDocument), server.paseo);
   void service.start().catch((error: unknown) => {
     console.error("discord-rich-presence failed to start", error);
   });
