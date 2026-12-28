@@ -1,9 +1,8 @@
-import type { PaseoApi } from "./server/paseo-types.ts";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { join } from "node:path";
 import { checkWorktree } from "./server/git.ts";
 import { createHistoryStore } from "./server/history-store.ts";
-import { type Host, paseoHost } from "./server/paseo-host.ts";
+import { paseoHost } from "./server/paseo-host.ts";
 import { dataDirectory } from "./server/paths.ts";
 import { createSweepAnnouncer, notificationsOf } from "./server/sweep-announcer.ts";
 import { Sweeper } from "./server/sweeper.ts";
@@ -18,11 +17,10 @@ export default function contribute(server: PluginServerContext) {
   const log = (message: string) => console.warn(`${PLUGIN_ID}: ${message}`);
   const settingsHandle = server.registerSettings(settingsDocument);
 
-  let host: Host | null = null;
   let settings: Settings | null = null;
 
   const sweeper = new Sweeper({
-    host: () => host,
+    host: paseoHost(server.paseo),
     settings: () => settings,
     checkGit: checkWorktree,
     history: createHistoryStore(join(dataDirectory(), "archived.json"), log),
@@ -38,7 +36,6 @@ export default function contribute(server: PluginServerContext) {
   const removeSweeperListener = sweeper.onChange(notify);
 
   const state = (): contracts.HostState => ({
-    connected: host !== null,
     canNotify: notifications !== null,
     schedule: schedule && { nextSweepAt: new Date(schedule.nextAt).toISOString(), intervalMinutes: schedule.intervalMinutes },
     ...sweeper.snapshot(),
@@ -46,7 +43,7 @@ export default function contribute(server: PluginServerContext) {
 
   /** Fills the badges without archiving; skipped when a sweep is already running, since that one evaluates too. */
   const refreshEvaluation = () => {
-    if (!host || !settings || sweeper.snapshot().activity !== "idle") return;
+    if (!settings || sweeper.snapshot().activity !== "idle") return;
     void sweeper.preview();
   };
 
@@ -63,22 +60,12 @@ export default function contribute(server: PluginServerContext) {
     }, intervalMinutes * MINUTE_MS);
   };
   const reschedule = () => {
-    const interval = host && settings?.autoSweep ? settings.intervalMinutes : null;
+    const interval = settings?.autoSweep ? settings.intervalMinutes : null;
     if (interval === (schedule?.intervalMinutes ?? null)) return;
     if (timer) clearTimeout(timer);
     timer = null;
     schedule = null;
     if (interval !== null) arm(interval);
-  };
-
-  // contribute() gets no Paseo API; every hook, RPC and subscription carries the same one, so keep the first.
-  const adopt = (paseo: PaseoApi) => {
-    if (host) return;
-    host = paseoHost(paseo);
-    log("connected to Paseo");
-    reschedule();
-    refreshEvaluation();
-    notify();
   };
 
   const removeSettingsListener = settingsHandle.subscribe((next) => {
@@ -100,6 +87,7 @@ export default function contribute(server: PluginServerContext) {
       if (current.status === "ready") settings ??= current.values;
       else log(`ignoring invalid settings: ${current.error}`);
       reschedule();
+      refreshEvaluation();
       notify();
     } catch (error) {
       log(`could not load: ${String(error)}`);
@@ -107,40 +95,30 @@ export default function contribute(server: PluginServerContext) {
   })();
 
   // A handler that returns a promise closes the subscription when it settles, so this one returns nothing.
-  server.handle(contracts.watchState, (_input, { paseo, push, signal }) => {
+  server.handle(contracts.watchState, (_input, { push, signal }) => {
     const send = () => void push(state()).catch((error: unknown) => log(`could not push the state: ${String(error)}`));
     signal.addEventListener("abort", () => listeners.delete(send), { once: true });
     void loaded.then(() => {
       if (signal.aborted) return;
       listeners.add(send);
-      adopt(paseo);
       send();
     });
   });
 
-  server.handle(contracts.startPreview, async (_input, { paseo }) => {
+  server.handle(contracts.startPreview, async () => {
     await loaded;
-    adopt(paseo);
     void sweeper.preview();
     return OK;
   });
 
-  server.handle(contracts.startArchive, async ({ workspaceIds }, { paseo }) => {
+  server.handle(contracts.startArchive, async ({ workspaceIds }) => {
     await loaded;
-    adopt(paseo);
     void sweeper.archive(workspaceIds, "manual");
     return OK;
   });
 
-  // Only here to hand over the API on a host nobody has opened the app on since the daemon started.
-  const removeHooks = [
-    server.addHook("agent.turn.after", async (_event, { paseo }) => adopt(paseo)),
-    server.addHook("workspace.create.after", async (_event, { paseo }) => adopt(paseo)),
-  ];
-
   return () => {
     if (timer) clearTimeout(timer);
-    removeHooks.forEach((remove) => remove());
     removeSettingsListener();
     removeSweeperListener();
     listeners.clear();

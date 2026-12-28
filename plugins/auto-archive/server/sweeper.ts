@@ -20,8 +20,7 @@ import type { HistoryStore } from "./history-store.ts";
 import type { ArchiveOutcome, Host } from "./paseo-host.ts";
 
 export interface SweeperDeps {
-  /** Null until the plugin has been handed a Paseo API. */
-  host(): Host | null;
+  host: Host;
   /** Null while the saved settings are invalid. */
   settings(): Settings | null;
   checkGit(directory: string | undefined): Promise<GitState>;
@@ -127,16 +126,15 @@ export class Sweeper {
     return run;
   }
 
-  private requireHostAndSettings(): { host: Host; settings: Settings } {
-    const host = this.deps.host();
-    if (!host) throw new Error("Not connected to Paseo yet.");
+  private requireSettings(): Settings {
     const settings = this.deps.settings();
     if (!settings) throw new Error("The saved settings are invalid. Fix or reset them first.");
-    return { host, settings };
+    return settings;
   }
 
   private async evaluate(): Promise<Evaluation> {
-    const { host, settings } = this.requireHostAndSettings();
+    const settings = this.requireSettings();
+    const { host } = this.deps;
     const [workspaces, agents] = await Promise.all([host.listWorkspaces(), host.listAgents()]);
     const grouped = agentsByWorkspace(workspaces, agents);
     const now = this.deps.now();
@@ -153,7 +151,8 @@ export class Sweeper {
 
   /** Archives what still clears the safety rules on a fresh read; settings are not re-applied, because the user or the evaluation already chose. */
   private async archiveNow(workspaceIds: readonly string[], source: SweepSource): Promise<RunResult> {
-    const { host, settings } = this.requireHostAndSettings();
+    const settings = this.requireSettings();
+    const { host } = this.deps;
     const [workspaces, agents] = await Promise.all([host.listWorkspaces(), host.listAgents()]);
     const byId = new Map(workspaces.map((workspace) => [workspace.id, workspace]));
     const grouped = agentsByWorkspace(workspaces, agents);

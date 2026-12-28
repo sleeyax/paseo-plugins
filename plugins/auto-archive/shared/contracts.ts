@@ -26,8 +26,6 @@ export const activitySchema = z.enum(["idle", "evaluating", "archiving"]);
 export type Activity = z.infer<typeof activitySchema>;
 
 export const hostStateSchema = z.object({
-  /** False until a hook, RPC or subscription has handed the plugin its Paseo API. */
-  connected: z.boolean(),
   /** False on hosts before Paseo 0.18, which have no server-side notifications. */
   canNotify: z.boolean(),
   activity: activitySchema,
