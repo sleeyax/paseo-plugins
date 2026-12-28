@@ -76,11 +76,12 @@ export default function contribute(server: PluginServerContext) {
 
   // The guide agent is read-only. Its provider's plan or read-only mode is the first guard and this
   // the second, since not every provider has such a mode; the generation job answers what it misses.
-  server.addHook("agent.permission.before", async ({ agent, request }) => {
-    await guideAgents
-      .onPermissionRequested(agent.id, request)
-      .catch((error: unknown) => log(`Answering a permission request of ${agent.id} failed: ${String(error)}`));
-  });
+  server.addHook("agent.permission.before", async ({ agent, request }) =>
+    guideAgents.decidePermission(agent.id, request).catch((error: unknown) => {
+      log(`Deciding a permission request of ${agent.id} failed: ${String(error)}`);
+      return undefined;
+    }),
+  );
   // Paseo archives a workspace's agents with it; this makes sure of the guide agents, whose guide ends there.
   server.addHook("workspace.archive.after", async ({ workspace }) => {
     await service

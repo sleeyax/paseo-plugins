@@ -269,15 +269,13 @@ test("the permission hook denies a guide agent's writes and leaves other agents 
   const { paseo, state } = stubPaseo();
   const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
 
-  await agents.onPermissionRequested("agent-1", request({ id: "edit", detail: { type: "edit", filePath: "a.ts" } }));
-  await agents.onPermissionRequested("agent-1", request({ id: "read", detail: { type: "read", filePath: "a.ts" } }));
+  const edit = await agents.decidePermission("agent-1", request({ id: "edit", detail: { type: "edit", filePath: "a.ts" } }));
+  const read = await agents.decidePermission("agent-1", request({ id: "read", detail: { type: "read", filePath: "a.ts" } }));
   state.labels = {};
-  await agents.onPermissionRequested("agent-1", request({ id: "someone-elses", detail: { type: "edit", filePath: "a.ts" } }));
+  const someoneElses = await agents.decidePermission("agent-1", request({ id: "someone-elses", detail: { type: "edit", filePath: "a.ts" } }));
 
-  assert.deepEqual(
-    state.responses.map(({ requestId, response }) => [requestId, response.behavior]),
-    [["edit", "deny"]],
-  );
+  assert.deepEqual([edit?.type, read, someoneElses], ["deny", undefined, undefined]);
+  assert.deepEqual(state.responses, []);
 });
 
 test("a mode is accepted by Paseo's tier where the provider reports one, and by Claude's asking IDs where it does not", () => {

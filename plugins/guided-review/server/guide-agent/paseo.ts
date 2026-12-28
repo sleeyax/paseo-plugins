@@ -1,3 +1,4 @@
+import type { PluginAgentPermissionDecision } from "@getpaseo/plugin/server";
 import type { PaseoAgent, PaseoAgentHandle, PaseoAgentPermissionResponse, PaseoApi } from "../paseo-types.ts";
 import type { GuideAgentSettings } from "../settings.ts";
 import { GUIDE_AGENT_LABEL, GuideAgentError, type GuideAgentPort } from "./port.ts";
@@ -19,7 +20,7 @@ export type PaseoGuideAgents = GuideAgentPort & {
    * leaves every other agent's requests alone. Guide agents are told apart by their label, which
    * survives a plugin restart where an in-memory list would not.
    */
-  onPermissionRequested(agentId: string, request: PermissionRequest): Promise<void>;
+  decidePermission(agentId: string, request: PermissionRequest): Promise<PluginAgentPermissionDecision>;
 };
 
 /** A large PR can take the agent a while to read; past this the run is presumed stuck. */
@@ -143,7 +144,7 @@ export function createPaseoGuideAgents(options: PaseoGuideAgentsOptions): PaseoG
     try {
       await handle.respondToPermission({ requestId, response });
     } catch {
-      // Already answered, by the hook, the reviewer, or the other of the two paths that answer here.
+      // Already answered, by the reviewer or another plugin.
     }
   };
 
@@ -169,7 +170,7 @@ export function createPaseoGuideAgents(options: PaseoGuideAgentsOptions): PaseoG
         case "timeout":
           throw new GuideAgentError(`The guide agent did not finish within ${Math.round(timeoutMs / 60_000)} minutes.`);
         case "permission": {
-          // Events are best-effort, so the hook may not have answered; whatever is pending is answered here.
+          // The hook only refuses changes, and fails open; whatever is still pending is answered here.
           const pending = result.final?.pendingPermissions ?? (await handle.refresh())?.agent.pendingPermissions ?? [];
           for (const request of pending) await respond(handle, request.id, answerPermission(request, true)!);
           continue;
@@ -244,13 +245,12 @@ export function createPaseoGuideAgents(options: PaseoGuideAgentsOptions): PaseoG
       }
     },
 
-    async onPermissionRequested(agentId, request) {
+    async decidePermission(agentId, request) {
       const response = answerPermission(request, false);
-      if (response === null) return;
-      const handle = agent(agentId);
-      const current = await handle.refresh().catch(() => null);
-      if (current?.agent.labels[GUIDE_AGENT_LABEL] === undefined) return;
-      await respond(handle, request.id, response);
+      if (response?.behavior !== "deny") return undefined;
+      const current = await agent(agentId).refresh().catch(() => null);
+      if (current?.agent.labels[GUIDE_AGENT_LABEL] === undefined) return undefined;
+      return { type: "deny", message: response.message };
     },
   };
 }
