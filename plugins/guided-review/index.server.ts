@@ -8,7 +8,6 @@ import { runCommand } from "./server/command-runner.ts";
 import { createGitHubForge } from "./server/forge/github.ts";
 import { createGitLabForge } from "./server/forge/gitlab.ts";
 import { createPaseoGuideAgents } from "./server/guide-agent/paseo.ts";
-import { dataDirectory } from "./server/paths.ts";
 import { ReviewService } from "./server/review-service.ts";
 import { readGhPath, readGlabPath, readGuideAgent } from "./server/settings.ts";
 import { createPaseoWorkspaces } from "./server/workspaces/paseo.ts";
@@ -31,7 +30,7 @@ export default function contribute(server: PluginServerContext) {
     ],
     workspaces: createPaseoWorkspaces({ run: runCommand, paseo: server.paseo }),
     guideAgents,
-    dataDirectory: dataDirectory(),
+    dataDirectory: server.dataDir,
     log,
   });
 

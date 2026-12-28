@@ -5,7 +5,6 @@ import { discoverTasks } from "./server/discovery/discover.ts";
 import { InferredTargets } from "./server/discovery/inferred-targets.ts";
 import type { PaseoApi } from "./server/paseo-types.ts";
 import { join } from "node:path";
-import { dataDirectory } from "./server/paths.ts";
 import { createPaseoTerminals } from "./server/runs/paseo-terminals.ts";
 import { createTaskHistory } from "./server/runs/task-history.ts";
 import { TaskRuns } from "./server/runs/task-runs.ts";
@@ -24,7 +23,7 @@ export default function contribute(server: PluginServerContext) {
   // Runs outlive the RPC that started them, and a handler's `context.paseo` closes when it returns.
   const runs = new TaskRuns({
     terminals: createPaseoTerminals(server.paseo),
-    history: createTaskHistory(join(dataDirectory(), "recent-tasks.json")),
+    history: createTaskHistory(join(server.dataDir, "recent-tasks.json")),
   });
   const inferred = new InferredTargets();
 

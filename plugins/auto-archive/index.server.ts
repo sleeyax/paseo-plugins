@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { checkWorktree } from "./server/git.ts";
 import { createHistoryStore } from "./server/history-store.ts";
 import { paseoHost } from "./server/paseo-host.ts";
-import { dataDirectory } from "./server/paths.ts";
 import { createSweepAnnouncer, notificationsOf } from "./server/sweep-announcer.ts";
 import { Sweeper } from "./server/sweeper.ts";
 import * as contracts from "./shared/contracts.ts";
@@ -23,7 +22,7 @@ export default function contribute(server: PluginServerContext) {
     host: paseoHost(server.paseo),
     settings: () => settings,
     checkGit: checkWorktree,
-    history: createHistoryStore(join(dataDirectory(), "archived.json"), log),
+    history: createHistoryStore(join(server.dataDir, "archived.json"), log),
     log,
     now: () => Date.now(),
   });
