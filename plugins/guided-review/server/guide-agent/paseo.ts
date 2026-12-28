@@ -6,8 +6,7 @@ import { readOnlyCommand } from "./read-only-command.ts";
 export type PermissionRequest = PaseoAgent["pendingPermissions"][number];
 
 export type PaseoGuideAgentsOptions = {
-  /** The daemon connection, which only arrives with the first RPC or hook and is the same one after it. */
-  paseo: () => PaseoApi;
+  paseo: PaseoApi;
   /** The configured agent, read at every creation. */
   agent: () => Promise<GuideAgentSettings>;
   /** How long a turn may run before its reply is given up on. */
@@ -138,7 +137,7 @@ export function parseAgentSetting(setting: string): { provider: string; model: s
 export function createPaseoGuideAgents(options: PaseoGuideAgentsOptions): PaseoGuideAgents {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TURN_TIMEOUT_MS;
 
-  const agent = (agentId: string) => options.paseo().agents.ref(agentId);
+  const agent = (agentId: string) => options.paseo.agents.ref(agentId);
 
   const respond = async (handle: PaseoAgentHandle, requestId: string, response: PaseoAgentPermissionResponse) => {
     try {
@@ -195,7 +194,7 @@ export function createPaseoGuideAgents(options: PaseoGuideAgentsOptions): PaseoG
 
   return {
     async create({ workspace, title, labels, prompt, outputSchema }) {
-      const paseo = options.paseo();
+      const { paseo } = options;
       const configured = await options.agent();
       const { provider, model } = parseAgentSetting(configured.agent);
       if (provider === "") throw new GuideAgentError("No guide agent provider is configured.");
