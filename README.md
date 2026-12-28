@@ -34,7 +34,7 @@ paseo plugin add github:sleeyax/paseo-plugins:plugins/discord-rich-presence
 ### From a registry
 
 Some plugins are also listed on [Paseo Community Plugins](https://paseo.sh/plugins).
-In Paseo 0.16 or newer, find one under **Settings → Host → Plugins → Browse** and install it from there.
+In Paseo 0.23 or newer, find one under **Plugins → Browse** and install it from there; in Paseo 0.16 to 0.22, under **Settings → Host → Plugins → Browse**.
 On the command line, install one by the registry ID its README gives, such as `paseo plugin add sleeyax/discord-rich-presence`.
 This needs Paseo 0.11 or newer.
 

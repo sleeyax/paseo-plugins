@@ -27,7 +27,7 @@ paseo plugin add github:sleeyax/paseo-plugins:plugins/auto-archive
 ```
 
 Also available as `sleeyax/auto-archive` on [Paseo Community Plugins](https://paseo.sh/plugins).
-You can also install it from **Settings → Host → Plugins → Browse**.
+You can also install it from **Plugins → Browse**.
 
 Update with `paseo plugin update auto-archive`.
 To install from source, see the [root README](../../README.md#from-source).
@@ -36,7 +36,7 @@ Nothing is archived until you turn on **Auto-sweep** or confirm a **Preview swee
 
 ## Usage
 
-Open **Settings → Plugins → Auto Archive**.
+Open **Plugins → Auto Archive → Settings**.
 
 ### Preview and archive now
 
