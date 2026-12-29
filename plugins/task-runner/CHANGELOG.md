@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/sleeyax/paseo-plugins/compare/task-runner-v1.2.0...task-runner-v1.3.0) (2026-12-29)
+
+
+### Features
+
+* adopt Paseo 0.22.1–0.23.0 (background work on the plugin's own account, guide agent decisions, Discord without its own socket) ([791e61f](https://github.com/sleeyax/paseo-plugins/commit/791e61fb0f172e118f88ffdd2296af9f9c610a16))
+
+
+### Bug Fixes
+
+* **task-runner:** run tasks through the plugin's own Paseo account ([135b9db](https://github.com/sleeyax/paseo-plugins/commit/135b9db273b5ce6b02b9b529f2dd8ec4b6fe0b65)), closes [#230](https://github.com/sleeyax/paseo-plugins/issues/230)
+
 ## [1.2.0](https://github.com/sleeyax/paseo-plugins/compare/task-runner-v1.1.0...task-runner-v1.2.0) (2026-12-17)
 
 

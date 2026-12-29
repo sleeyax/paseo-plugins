@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0](https://github.com/sleeyax/paseo-plugins/compare/guided-review-v0.6.0...guided-review-v0.7.0) (2026-12-29)
+
+
+### Features
+
+* adopt Paseo 0.22.1–0.23.0 (background work on the plugin's own account, guide agent decisions, Discord without its own socket) ([791e61f](https://github.com/sleeyax/paseo-plugins/commit/791e61fb0f172e118f88ffdd2296af9f9c610a16))
+
+
+### Bug Fixes
+
+* **guided-review:** refuse a guide agent's writes through the hook's decision ([eb3418b](https://github.com/sleeyax/paseo-plugins/commit/eb3418bfe6bdf6f5fc0b01448937d2f167f38941)), closes [#230](https://github.com/sleeyax/paseo-plugins/issues/230)
+* **guided-review:** run review jobs through the plugin's own Paseo account ([b54083c](https://github.com/sleeyax/paseo-plugins/commit/b54083c8084e06898a33ee5874b9a5e1cba900cb)), closes [#230](https://github.com/sleeyax/paseo-plugins/issues/230)
+
 ## [0.6.0](https://github.com/sleeyax/paseo-plugins/compare/guided-review-v0.5.0...guided-review-v0.6.0) (2026-12-17)
 
 
