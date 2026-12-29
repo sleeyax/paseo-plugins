@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0](https://github.com/sleeyax/paseo-plugins/compare/discord-rich-presence-v0.6.0...discord-rich-presence-v0.7.0) (2026-12-29)
+
+
+### Features
+
+* adopt Paseo 0.21.4–0.22.0 (Discord over the owner socket, refused archives, projectless workspaces) ([#228](https://github.com/sleeyax/paseo-plugins/issues/228)) ([bdc8f73](https://github.com/sleeyax/paseo-plugins/commit/bdc8f7319f1c37f07b4a29fedd3f6145ed2b88ff))
+* adopt Paseo 0.22.1–0.23.0 (background work on the plugin's own account, guide agent decisions, Discord without its own socket) ([791e61f](https://github.com/sleeyax/paseo-plugins/commit/791e61fb0f172e118f88ffdd2296af9f9c610a16))
+* **discord-rich-presence:** read Paseo through the plugin's own account ([a6f3fef](https://github.com/sleeyax/paseo-plugins/commit/a6f3fefa2957ae24d5664e2f088b343a448a4fd1)), closes [#230](https://github.com/sleeyax/paseo-plugins/issues/230)
+
 ## [0.6.0](https://github.com/sleeyax/paseo-plugins/compare/discord-rich-presence-v0.5.0...discord-rich-presence-v0.6.0) (2026-12-17)
 
 

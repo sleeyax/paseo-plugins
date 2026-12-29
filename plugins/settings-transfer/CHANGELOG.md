@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/sleeyax/paseo-plugins/compare/settings-transfer-v0.4.0...settings-transfer-v0.5.0) (2026-12-29)
+
+
+### Features
+
+* adopt Paseo 0.22.1–0.23.0 (background work on the plugin's own account, guide agent decisions, Discord without its own socket) ([791e61f](https://github.com/sleeyax/paseo-plugins/commit/791e61fb0f172e118f88ffdd2296af9f9c610a16))
+
 ## [0.4.0](https://github.com/sleeyax/paseo-plugins/compare/settings-transfer-v0.3.0...settings-transfer-v0.4.0) (2026-12-17)
 
 
