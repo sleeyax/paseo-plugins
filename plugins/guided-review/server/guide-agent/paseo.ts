@@ -1,3 +1,4 @@
+import type { PluginAgentPermissionDecision } from "@getpaseo/plugin/server";
 import type { PaseoAgent, PaseoAgentHandle, PaseoAgentPermissionResponse, PaseoApi } from "../paseo-types.ts";
 import type { GuideAgentSettings } from "../settings.ts";
 import { GUIDE_AGENT_LABEL, GuideAgentError, type GuideAgentPort } from "./port.ts";
@@ -6,8 +7,7 @@ import { readOnlyCommand } from "./read-only-command.ts";
 export type PermissionRequest = PaseoAgent["pendingPermissions"][number];
 
 export type PaseoGuideAgentsOptions = {
-  /** The daemon connection, which only arrives with the first RPC or hook and is the same one after it. */
-  paseo: () => PaseoApi;
+  paseo: PaseoApi;
   /** The configured agent, read at every creation. */
   agent: () => Promise<GuideAgentSettings>;
   /** How long a turn may run before its reply is given up on. */
@@ -20,7 +20,7 @@ export type PaseoGuideAgents = GuideAgentPort & {
    * leaves every other agent's requests alone. Guide agents are told apart by their label, which
    * survives a plugin restart where an in-memory list would not.
    */
-  onPermissionRequested(agentId: string, request: PermissionRequest): Promise<void>;
+  decidePermission(agentId: string, request: PermissionRequest): Promise<PluginAgentPermissionDecision>;
 };
 
 /** A large PR can take the agent a while to read; past this the run is presumed stuck. */
@@ -138,13 +138,13 @@ export function parseAgentSetting(setting: string): { provider: string; model: s
 export function createPaseoGuideAgents(options: PaseoGuideAgentsOptions): PaseoGuideAgents {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TURN_TIMEOUT_MS;
 
-  const agent = (agentId: string) => options.paseo().agents.ref(agentId);
+  const agent = (agentId: string) => options.paseo.agents.ref(agentId);
 
   const respond = async (handle: PaseoAgentHandle, requestId: string, response: PaseoAgentPermissionResponse) => {
     try {
       await handle.respondToPermission({ requestId, response });
     } catch {
-      // Already answered, by the hook, the reviewer, or the other of the two paths that answer here.
+      // Already answered, by the reviewer or another plugin.
     }
   };
 
@@ -170,7 +170,7 @@ export function createPaseoGuideAgents(options: PaseoGuideAgentsOptions): PaseoG
         case "timeout":
           throw new GuideAgentError(`The guide agent did not finish within ${Math.round(timeoutMs / 60_000)} minutes.`);
         case "permission": {
-          // Events are best-effort, so the hook may not have answered; whatever is pending is answered here.
+          // The hook only refuses changes, and fails open; whatever is still pending is answered here.
           const pending = result.final?.pendingPermissions ?? (await handle.refresh())?.agent.pendingPermissions ?? [];
           for (const request of pending) await respond(handle, request.id, answerPermission(request, true)!);
           continue;
@@ -195,7 +195,7 @@ export function createPaseoGuideAgents(options: PaseoGuideAgentsOptions): PaseoG
 
   return {
     async create({ workspace, title, labels, prompt, outputSchema }) {
-      const paseo = options.paseo();
+      const { paseo } = options;
       const configured = await options.agent();
       const { provider, model } = parseAgentSetting(configured.agent);
       if (provider === "") throw new GuideAgentError("No guide agent provider is configured.");
@@ -245,13 +245,12 @@ export function createPaseoGuideAgents(options: PaseoGuideAgentsOptions): PaseoG
       }
     },
 
-    async onPermissionRequested(agentId, request) {
+    async decidePermission(agentId, request) {
       const response = answerPermission(request, false);
-      if (response === null) return;
-      const handle = agent(agentId);
-      const current = await handle.refresh().catch(() => null);
-      if (current?.agent.labels[GUIDE_AGENT_LABEL] === undefined) return;
-      await respond(handle, request.id, response);
+      if (response?.behavior !== "deny") return undefined;
+      const current = await agent(agentId).refresh().catch(() => null);
+      if (current?.agent.labels[GUIDE_AGENT_LABEL] === undefined) return undefined;
+      return { type: "deny", message: response.message };
     },
   };
 }

@@ -5,7 +5,6 @@ import { discoverTasks } from "./server/discovery/discover.ts";
 import { InferredTargets } from "./server/discovery/inferred-targets.ts";
 import type { PaseoApi } from "./server/paseo-types.ts";
 import { join } from "node:path";
-import { dataDirectory } from "./server/paths.ts";
 import { createPaseoTerminals } from "./server/runs/paseo-terminals.ts";
 import { createTaskHistory } from "./server/runs/task-history.ts";
 import { TaskRuns } from "./server/runs/task-runs.ts";
@@ -21,15 +20,10 @@ const OK = { ok: true } as const;
 export default function contribute(server: PluginServerContext) {
   const settings = server.registerSettings(settingsDocument);
 
-  // `paseo` only arrives with a handler's context, and it is one connection for the whole process.
-  let paseo: PaseoApi | null = null;
-  const connection = (): PaseoApi => {
-    if (paseo === null) throw new Error("Paseo is not connected to the plugin yet.");
-    return paseo;
-  };
+  // Runs outlive the RPC that started them, and a handler's `context.paseo` closes when it returns.
   const runs = new TaskRuns({
-    terminals: createPaseoTerminals(connection),
-    history: createTaskHistory(join(dataDirectory(), "recent-tasks.json")),
+    terminals: createPaseoTerminals(server.paseo),
+    history: createTaskHistory(join(server.dataDir, "recent-tasks.json")),
   });
   const inferred = new InferredTargets();
 
@@ -38,15 +32,12 @@ export default function contribute(server: PluginServerContext) {
     return state.status === "ready" && state.values.inferredTargetWorkspaces.includes(workspaceId);
   };
 
-  /** Answers `contract` with `method`, keeping the connection the call came in on. */
+  /** Answers `contract` with `method`, which acts as the caller through its `context.paseo`. */
   const serve = <Input extends ZodType, Output extends ZodType>(
     contract: PluginRpcContract<Input, Output>,
     method: (input: ZodOutput<Input>, api: PaseoApi) => Promise<WireOutput<ZodInput<Output>>>,
   ) =>
-    server.handle(contract, (input, context) => {
-      paseo = context.paseo;
-      return method(input, context.paseo);
-    });
+    server.handle(contract, (input, context) => method(input, context.paseo));
 
   serve(contracts.listTasks, async ({ workspaceId }, api) => {
     if (process.platform === "win32") {

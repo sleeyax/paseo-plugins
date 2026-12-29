@@ -11,5 +11,5 @@
     "docs/screenshots/not-archived.png",
     "docs/screenshots/history.png"
   ],
-  "requirements": { "paseo": ">=0.16.0" }
+  "requirements": { "paseo": ">=0.23.0" }
 }

@@ -2,18 +2,14 @@
 
 Run `paseo plugin reload discord-rich-presence` after every change, then read `paseo plugin logs discord-rich-presence`.
 The reload is the only compile check of the two bundles, so run it yourself rather than handing it to the user.
-If the plugin's log stays on `Stopping plugin`, the reload waits on a lingering `plugin-process.js` that is still connected to the daemon port, so kill it.
 
-The server holds its own websocket to the daemon in `server/daemon.ts`; `docs/adr/0001-own-daemon-connection.md` says why.
+Read `docs/adr/0003-paseo-is-read-through-the-plugins-own-account.md` before changing how the server reads Paseo.
 Read `docs/adr/0002-project-levels-are-keyed-by-project-key.md` before changing how per-project levels are keyed.
 
 New UI is built from the tokens in `client/theme.ts` and the controls in `client/ui.tsx`, which mirror Paseo's own controls in `packages/app/src/components/ui`.
 `client/preview.tsx` uses Discord's colours on purpose, because it shows what Discord will show.
 
 ## Traps
-
-**The daemon client id.** The daemon routes any client id starting with `plugin:` to its internal plugin session, and the websocket handshake then hangs forever without an error.
-Keep `DAEMON_CLIENT_ID` free of that prefix.
 
 **CommonJS dependencies.** The daemon's compiler rewrites esbuild's lazy CommonJS interop getters into eager reads (`makeHermesInteropEager`).
 A CommonJS package, including anything built by tsup or esbuild, then exports `undefined` and fails at load with `class extends value undefined`; pre-bundling it does not help.

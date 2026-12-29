@@ -77,7 +77,7 @@ function setup(workspaces: WorkspaceSnapshot[], options: { settings?: Partial<Se
   };
   const settings = { ...DEFAULT_SETTINGS, ...options.settings };
   const sweeper = new Sweeper({
-    host: () => host,
+    host,
     settings: () => settings,
     checkGit: async (directory) => git[directory ?? ""] ?? { kind: "clean" },
     history,
@@ -227,19 +227,6 @@ describe("Sweeper.preview", () => {
   it("joins an evaluation already running", async () => {
     const { sweeper } = setup([workspace("a", 20)]);
     assert.equal(sweeper.preview(), sweeper.preview());
-  });
-
-  it("reports an error until the plugin is connected", async () => {
-    const sweeper = new Sweeper({
-      host: () => null,
-      settings: () => DEFAULT_SETTINGS,
-      checkGit: async () => ({ kind: "clean" }),
-      history: { load: async () => [], save: async () => {} },
-      log: () => {},
-      now: () => NOW,
-    });
-    await sweeper.preview();
-    assert.equal(sweeper.snapshot().error, "Not connected to Paseo yet.");
   });
 
   it("logs a skip reason once, not on every sweep", async () => {

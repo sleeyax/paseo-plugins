@@ -8,8 +8,6 @@ import { runCommand } from "./server/command-runner.ts";
 import { createGitHubForge } from "./server/forge/github.ts";
 import { createGitLabForge } from "./server/forge/gitlab.ts";
 import { createPaseoGuideAgents } from "./server/guide-agent/paseo.ts";
-import type { PaseoApi } from "./server/paseo-types.ts";
-import { dataDirectory } from "./server/paths.ts";
 import { ReviewService } from "./server/review-service.ts";
 import { readGhPath, readGlabPath, readGuideAgent } from "./server/settings.ts";
 import { createPaseoWorkspaces } from "./server/workspaces/paseo.ts";
@@ -20,41 +18,26 @@ type WireOutput<Value> = Value extends Uint8Array ? Uint8Array : Value;
 export default function contribute(server: PluginServerContext) {
   const settings = server.registerSettings(settingsDocument);
 
-  // `paseo` only arrives with a handler's context, and it is one connection for the whole process,
-  // so the first handler keeps it for the background jobs that outlive their RPC. Hooks carry the
-  // same `paseo` as handlers, and a hook can be the first to arrive.
-  let paseo: PaseoApi | null = null;
-  const connected = (context: { paseo: PaseoApi }) => {
-    paseo = context.paseo;
-  };
-  const connection = (): PaseoApi => {
-    if (paseo === null) throw new Error("Paseo is not connected to the plugin yet.");
-    return paseo;
-  };
   const log = (message: string) => console.warn(`${PLUGIN_ID}: ${message}`);
 
-  const guideAgents = createPaseoGuideAgents({ paseo: connection, agent: () => readGuideAgent(settings) });
+  // The service's jobs outlive the RPC that starts them, and a handler's `context.paseo` closes when it returns.
+  const guideAgents = createPaseoGuideAgents({ paseo: server.paseo, agent: () => readGuideAgent(settings) });
 
   const service = new ReviewService({
     forges: [
       createGitHubForge({ run: runCommand, gh: () => readGhPath(settings) }),
       createGitLabForge({ run: runCommand, glab: () => readGlabPath(settings) }),
     ],
-    workspaces: createPaseoWorkspaces({ run: runCommand, paseo: connection }),
+    workspaces: createPaseoWorkspaces({ run: runCommand, paseo: server.paseo }),
     guideAgents,
-    dataDirectory: dataDirectory(),
+    dataDirectory: server.dataDir,
     log,
   });
 
-  /** Answers `contract` with `method`, keeping the connection the call came in on. */
   const serve = <Input extends ZodType, Output extends ZodType>(
     contract: PluginRpcContract<Input, Output>,
     method: (input: ZodOutput<Input>) => Promise<WireOutput<ZodInput<Output>>>,
-  ) =>
-    server.handle(contract, (input, context) => {
-      connected(context);
-      return method(input);
-    });
+  ) => server.handle(contract, (input) => method(input));
 
   serve(contracts.startReview, (input) => service.start(input));
   serve(contracts.startBranchReview, (input) => service.startBranch(input));
@@ -92,15 +75,14 @@ export default function contribute(server: PluginServerContext) {
 
   // The guide agent is read-only. Its provider's plan or read-only mode is the first guard and this
   // the second, since not every provider has such a mode; the generation job answers what it misses.
-  server.addHook("agent.permission.before", async ({ agent, request }, context) => {
-    connected(context);
-    await guideAgents
-      .onPermissionRequested(agent.id, request)
-      .catch((error: unknown) => log(`Answering a permission request of ${agent.id} failed: ${String(error)}`));
-  });
+  server.addHook("agent.permission.before", async ({ agent, request }) =>
+    guideAgents.decidePermission(agent.id, request).catch((error: unknown) => {
+      log(`Deciding a permission request of ${agent.id} failed: ${String(error)}`);
+      return undefined;
+    }),
+  );
   // Paseo archives a workspace's agents with it; this makes sure of the guide agents, whose guide ends there.
-  server.addHook("workspace.archive.after", async ({ workspace }, context) => {
-    connected(context);
+  server.addHook("workspace.archive.after", async ({ workspace }) => {
     await service
       .workspaceArchived({ workspaceId: workspace.id })
       .catch((error: unknown) => log(`Ending the guides in ${workspace.id} failed: ${String(error)}`));

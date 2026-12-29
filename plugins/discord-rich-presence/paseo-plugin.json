@@ -3,5 +3,5 @@
   "name": "Discord Rich Presence",
   "description": "Show your current Paseo activity on Discord.",
   "icon": "assets/icon.png",
-  "requirements": { "paseo": ">=0.13.0" }
+  "requirements": { "paseo": ">=0.23.0" }
 }

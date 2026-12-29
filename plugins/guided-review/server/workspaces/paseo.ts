@@ -6,8 +6,7 @@ import type { WorkspacePort } from "./port.ts";
 import { isSameRepository, parseRemoteUrl } from "./remotes.ts";
 
 export type PaseoWorkspacesOptions = {
-  /** The daemon connection, which only arrives with the first RPC and is the same one after it. */
-  paseo: () => PaseoApi;
+  paseo: PaseoApi;
   run: CommandRunner;
 };
 
@@ -17,12 +16,12 @@ export function createPaseoWorkspaces(options: PaseoWorkspacesOptions): Workspac
   return {
     async isActive(workspaceId) {
       // The listing leaves archived workspaces out, so one that is not found is one that ended.
-      const workspace = await options.paseo().workspaces.ref(workspaceId).refresh();
+      const workspace = await options.paseo.workspaces.ref(workspaceId).refresh();
       return workspace !== null && !workspace.archivingAt;
     },
 
     async inspect(workspaceId) {
-      const workspace = await options.paseo().workspaces.ref(workspaceId).refresh();
+      const workspace = await options.paseo.workspaces.ref(workspaceId).refresh();
       if (workspace === null || workspace.archivingAt) return null;
       // The workspace's `gitRuntime` is a cache the daemon may not have filled, so the checkout is asked.
       const checkout = await readCheckout(options.run, workspace.workspaceDirectory);
@@ -49,7 +48,7 @@ export function createPaseoWorkspaces(options: PaseoWorkspacesOptions): Workspac
     async findRepository(repository) {
       // A project carries no remote, so each git project's `origin` is asked. The daemon's
       // `change_request` checkout fetches from `origin` too, so that is the remote that has to match.
-      const { projects } = await options.paseo().projects.list();
+      const { projects } = await options.paseo.projects.list();
       for (const project of projects) {
         if (project.projectKind !== "git") continue;
         const result = await options.run({
@@ -63,7 +62,7 @@ export function createPaseoWorkspaces(options: PaseoWorkspacesOptions): Workspac
     },
 
     async createChangeRequestWorkspace({ repositoryRoot, ref, title }) {
-      const handle = await options.paseo().workspaces.create({
+      const handle = await options.paseo.workspaces.create({
         title,
         source: {
           kind: "worktree",

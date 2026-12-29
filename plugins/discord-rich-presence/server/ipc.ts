@@ -1,6 +1,7 @@
 import path from "node:path";
-import type { Env } from "../shared/daemon-url.ts";
 import type { PresenceActivity } from "../shared/presence.ts";
+
+type Env = Record<string, string | undefined>;
 
 export const OP_HANDSHAKE = 0;
 export const OP_FRAME = 1;

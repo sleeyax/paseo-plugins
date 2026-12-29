@@ -71,10 +71,11 @@ git -C "$src" fetch --quiet --tags origin
 Read, for the range from the baseline tag to the newest tag:
 
 - every release's notes: `gh release view <tag> -R getpaseo/paseo --json body -q .body`, the **Plugins** section first, then **Fixed** and **Changed**;
-- the plugin docs and SDK diff: `git -C "$src" diff <from> <to> -- public-docs/plugins packages/plugin/src ':!*.test.ts'`;
-- a doc whole at the new tag, when a diff hunk lacks context: `git -C "$src" show <to>:public-docs/plugins/reference.md`.
+- the plugin docs and SDK diff: `git -C "$src" diff -M <from> <to> -- public-docs/plugins public-docs/reference/plugins.md packages/plugin/src ':!*.test.ts' ':!*.zh-CN.md'`; the plugin reference moved from `public-docs/plugins/reference.md` to `public-docs/reference/plugins.md` in 0.23.0, and with both paths `-M` shows that as a rename rather than a deletion;
+- a doc whole at the new tag, when a diff hunk lacks context: `git -C "$src" show <to>:public-docs/reference/plugins.md`.
 
 Read daemon source (`packages/server`) only to settle a specific question a finding raises, such as what the daemon does when an optional registration field is absent.
+The clone is blobless, so read a file you can name with `git show <tag>:<path>`, and find one with `git ls-tree -r --name-only <tag> -- <dir>`; `git grep` over a tag fetches every blob first and takes many minutes.
 
 ### 3. Read this repository's side
 
@@ -96,7 +97,7 @@ Three kinds qualify, in this priority:
 
 Every finding:
 
-- names the files in this repo it affects and links the release note, doc passage or SDK line that justifies it, pinned to the tag (`https://github.com/getpaseo/paseo/blob/<tag>/public-docs/plugins/reference.md`);
+- names the files in this repo it affects and links the release note, doc passage or SDK line that justifies it, pinned to the tag (`https://github.com/getpaseo/paseo/blob/<tag>/public-docs/reference/plugins.md`);
 - links an existing issue that already covers it instead of restating it, and says the existing issue is out of scope here;
 - states whether it raises a plugin's `requirements.paseo` and `@getpaseo/plugin` version;
 - carries any trap the docs make easy to miss, such as an optional field whose presence changes what the daemon passes in.

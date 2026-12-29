@@ -81,7 +81,7 @@ const WORKSPACE = { id: "wks_1", directory: "/r/uploader-pr-7" };
 
 test("the guide agent is created in the workspace, in plan mode, with the provider's default model when none is set", async () => {
   const { paseo, state } = stubPaseo();
-  const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
+  const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
 
   assert.deepEqual(await agents.create({ workspace: WORKSPACE, title: "Guide: Retry uploads", labels: { a: "b" }, prompt: "Explain.", outputSchema: { type: "object" } }), {
     id: "agent-1",
@@ -100,7 +100,7 @@ test("the guide agent is created in the workspace, in plan mode, with the provid
 test("the native output schema goes to Codex and OpenCode, which enforce it, and to no other provider", async () => {
   for (const [agent, native] of [["codex/gpt-5.5", true], ["opencode/big-model", true], ["claude-tty/opus", false], ["claude", false]] as const) {
     const { paseo, state } = stubPaseo();
-    const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent, effort: "", mode: "" }) });
+    const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent, effort: "", mode: "" }) });
 
     await agents.create({ workspace: WORKSPACE, title: "Guide", labels: {}, prompt: "Explain.", outputSchema: { type: "object" } });
 
@@ -111,7 +111,7 @@ test("the native output schema goes to Codex and OpenCode, which enforce it, and
 test("a configured model is used as it is, and a provider that offers no read-only mode runs in its default", async () => {
   const { paseo, state } = stubPaseo();
   state.modes = [{ id: "default", label: "Default" }];
-  const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent: "opencode/big-model", effort: "", mode: "" }) });
+  const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "opencode/big-model", effort: "", mode: "" }) });
 
   await agents.create({ workspace: WORKSPACE, title: "Guide", labels: {}, prompt: "Explain." });
 
@@ -120,7 +120,7 @@ test("a configured model is used as it is, and a provider that offers no read-on
 
 test("a host that names claude-tty keeps getting it", async () => {
   const { paseo, state } = stubPaseo();
-  const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent: "claude-tty", effort: "", mode: "" }) });
+  const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "claude-tty", effort: "", mode: "" }) });
 
   await agents.create({ workspace: WORKSPACE, title: "Guide", labels: {}, prompt: "Explain." });
 
@@ -129,7 +129,7 @@ test("a host that names claude-tty keeps getting it", async () => {
 
 test("a configured effort and asking mode are passed on as they are", async () => {
   const { paseo, state } = stubPaseo();
-  const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent: "claude", effort: "high", mode: "default" }) });
+  const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "claude", effort: "high", mode: "default" }) });
 
   await agents.create({ workspace: WORKSPACE, title: "Guide", labels: {}, prompt: "Explain." });
 
@@ -139,7 +139,7 @@ test("a configured effort and asking mode are passed on as they are", async () =
 test("a mode that runs tools without asking fails the creation, and no agent is made", async () => {
   const { paseo, state } = stubPaseo();
   state.modes = [{ id: "plan", label: "Plan", colorTier: "planning" }, { id: "auto", label: "Auto", colorTier: "moderate" }];
-  const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent: "claude", effort: "", mode: "auto" }) });
+  const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "claude", effort: "", mode: "auto" }) });
 
   await assert.rejects(agents.create({ workspace: WORKSPACE, title: "Guide", labels: {}, prompt: "Explain." }), {
     name: "GuideAgentError",
@@ -151,7 +151,7 @@ test("a mode that runs tools without asking fails the creation, and no agent is 
 test("a provider with no model to offer fails the creation in a sentence naming the setting", async () => {
   const { paseo, state } = stubPaseo();
   state.models = [];
-  const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
+  const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
 
   await assert.rejects(agents.create({ workspace: WORKSPACE, title: "Guide", labels: {}, prompt: "Explain." }), {
     name: "GuideAgentError",
@@ -206,7 +206,7 @@ test("a reply waits through permission requests, answering them, and returns the
     { status: "permission", pending: [request({ id: "exit", kind: "plan", name: "ExitPlanMode" }), request({ id: "read", detail: { type: "read", filePath: "a.ts" } })] },
     { status: "idle", lastMessage: '{"ok":true}' },
   ];
-  const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
+  const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
 
   assert.equal(await agents.reply("agent-1"), '{"ok":true}');
   assert.deepEqual(
@@ -220,7 +220,7 @@ test("a reply waits through permission requests, answering them, and returns the
 
 test("a reply with no last message falls back to the timeline, and a failed or stuck turn is an error", async () => {
   const { paseo, state } = stubPaseo();
-  const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }), timeoutMs: 120_000 });
+  const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }), timeoutMs: 120_000 });
 
   state.waits = [{ status: "idle", lastMessage: null }];
   assert.equal(await agents.reply("agent-1"), "From the timeline");
@@ -234,7 +234,7 @@ test("a reply with no last message falls back to the timeline, and a failed or s
 
 test("a busy agent is not sent to, since sending would interrupt its turn", async () => {
   const { paseo, state } = stubPaseo();
-  const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
+  const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
   state.agentStatus = "running";
 
   assert.equal(await agents.status("agent-1"), "busy");
@@ -249,7 +249,7 @@ test("a busy agent is not sent to, since sending would interrupt its turn", asyn
 
 test("a closed agent is sent to, since Paseo resumes it on the next prompt; an archived or missing one is gone", async () => {
   const { paseo, state } = stubPaseo();
-  const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
+  const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
   state.agentStatus = "closed";
 
   assert.equal(await agents.status("agent-1"), "idle");
@@ -267,17 +267,15 @@ test("a closed agent is sent to, since Paseo resumes it on the next prompt; an a
 
 test("the permission hook denies a guide agent's writes and leaves other agents alone", async () => {
   const { paseo, state } = stubPaseo();
-  const agents = createPaseoGuideAgents({ paseo: () => paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
+  const agents = createPaseoGuideAgents({ paseo, agent: async () => ({ agent: "claude", effort: "", mode: "" }) });
 
-  await agents.onPermissionRequested("agent-1", request({ id: "edit", detail: { type: "edit", filePath: "a.ts" } }));
-  await agents.onPermissionRequested("agent-1", request({ id: "read", detail: { type: "read", filePath: "a.ts" } }));
+  const edit = await agents.decidePermission("agent-1", request({ id: "edit", detail: { type: "edit", filePath: "a.ts" } }));
+  const read = await agents.decidePermission("agent-1", request({ id: "read", detail: { type: "read", filePath: "a.ts" } }));
   state.labels = {};
-  await agents.onPermissionRequested("agent-1", request({ id: "someone-elses", detail: { type: "edit", filePath: "a.ts" } }));
+  const someoneElses = await agents.decidePermission("agent-1", request({ id: "someone-elses", detail: { type: "edit", filePath: "a.ts" } }));
 
-  assert.deepEqual(
-    state.responses.map(({ requestId, response }) => [requestId, response.behavior]),
-    [["edit", "deny"]],
-  );
+  assert.deepEqual([edit?.type, read, someoneElses], ["deny", undefined, undefined]);
+  assert.deepEqual(state.responses, []);
 });
 
 test("a mode is accepted by Paseo's tier where the provider reports one, and by Claude's asking IDs where it does not", () => {

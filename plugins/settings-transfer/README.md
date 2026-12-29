@@ -21,7 +21,7 @@ Install it on both hosts.
 
 ## Usage
 
-Open **Settings → Plugins → Settings Transfer**.
+Open **Plugins → Settings Transfer → Settings** (**Settings → Plugins → Settings Transfer** before Paseo 0.23).
 
 ### Export settings
 

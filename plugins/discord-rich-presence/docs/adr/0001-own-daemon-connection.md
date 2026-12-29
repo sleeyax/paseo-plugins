@@ -1,5 +1,7 @@
 # The server keeps its own connection to the daemon
 
+Superseded by [0003](0003-paseo-is-read-through-the-plugins-own-account.md).
+
 A plugin server only gets a `paseo` handle inside an RPC call or a lifecycle hook, and no hook fires when the daemon starts.
 Waiting for one would leave Discord blank until someone opens the panel or an agent does something.
 So `server/daemon.ts` opens its own websocket from `contribute`, the way the CLI does, and subscribes to workspace and agent updates.

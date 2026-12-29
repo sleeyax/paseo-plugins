@@ -11,7 +11,6 @@ const at = (ms: number) => new Date(NOW + ms).toISOString();
 
 /** Auto-sweep every hour, next sweeping `nextIn` from now; null turns auto-sweep off. */
 const state = (nextIn: number | null): HostState => ({
-  connected: true,
   canNotify: true,
   activity: "idle",
   sequence: 0,
